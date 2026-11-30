@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { assessmentConfigured, importLabAsAssignment } from '../api/assessment';
+import { ASSIGNMENT_ID, assessmentConfigured, importLabAsAssignment } from '../api/assessment';
 import { LAB_ID, downloadExport, stepStatus } from '../api/curriculum';
 import { ApprovalPill, ErrorState, LoadingState, Notice, RefineBar, TypoCheck } from '../components/labBits';
 import { useLab } from '../state/labStore';
@@ -56,7 +56,10 @@ export default function LabQuizPreview() {
       const ack = await importLabAsAssignment(LAB_ID);
       setImported(
         `Sent to the Assessment Agent as ${ack.imported.join(' and ')}` +
-          `${ack.material ? ', with the uploaded material' : ''}. To see its grades, set VITE_ASSIGNMENT_ID to ${ack.imported[0]}.`,
+          `${ack.material ? ', with the uploaded material' : ''}. ` +
+          (ack.imported[0] === ASSIGNMENT_ID
+            ? 'Grade its submissions in the Student Submissions tab.'
+            : `To see its grades, set VITE_ASSIGNMENT_ID to ${ack.imported[0]}.`),
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
