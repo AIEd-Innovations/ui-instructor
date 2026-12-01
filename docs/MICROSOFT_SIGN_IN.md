@@ -31,7 +31,7 @@ No client secret, certificate or extra API permission is needed: the app only as
 
 ## 2. Configure and run
 
-The team's registration (client ID `340f7c35-1116-4e2e-af4a-0d27c36dfdd8`, owned by Sean) is already in the committed
+The team's registration (client ID `90ff587a-5699-410e-9635-3ac68321c642`, owned by the team Microsoft account aiedinnovations@protonmail.com) is already in the committed
 `.env.development`, so `npm run dev` signs in with Microsoft out of the box. Run the UI on port 5173: that is the only
 local redirect URI registered.
 
