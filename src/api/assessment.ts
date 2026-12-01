@@ -6,10 +6,12 @@
 
 import { authHeaders } from '../auth/auth';
 import { getCourseId, withCourse } from '../state/course';
+import { LAB_ID } from './curriculum';
 import { assessmentLlmHeaders } from './llmKey';
 
 const BASE = import.meta.env.VITE_ASSESSMENT_URL ?? '';
-export const ASSIGNMENT_ID = import.meta.env.VITE_ASSIGNMENT_ID ?? 'hw1_sorting';
+// "Send to Assessment Agent" imports a lab under its own ID, so the lab's assignment is the default.
+export const ASSIGNMENT_ID: string = import.meta.env.VITE_ASSIGNMENT_ID || LAB_ID;
 export const assessmentConfigured = BASE !== '';
 
 const TIMEOUT_MS = 20_000;
