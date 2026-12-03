@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { ASSIGNMENT_ID, assessmentConfigured, importLabAsAssignment } from '../api/assessment';
 import { LAB_ID, downloadExport, stepStatus } from '../api/curriculum';
-import { ApprovalPill, ErrorState, LoadingState, Notice, RefineBar, TypoCheck } from '../components/labBits';
+import { ApprovalPill, CritiqueNotice, ErrorState, LoadingState, Notice, RefineBar, TypoCheck } from '../components/labBits';
 import { useLab } from '../state/labStore';
 
 const TYPE_LABEL: Record<string, string> = {
@@ -110,6 +110,7 @@ export default function LabQuizPreview() {
       <TypoCheck />
 
       {actionError && <Notice kind="error">{actionError}</Notice>}
+      <CritiqueNotice step="quiz" />
       {imported && <Notice kind="info">{imported}</Notice>}
 
       {lab.approval_status === 'approved' && assessmentConfigured && (
@@ -165,6 +166,7 @@ export default function LabQuizPreview() {
           {quizStatus !== 'approved' && (
             <Notice kind="info">Approve the quiz to unlock the rubric.</Notice>
           )}
+          <CritiqueNotice step="rubric" />
           {quizStatus === 'approved' && !hasRubric && (
             <div className="empty-state">
               <p>The quiz is approved. Generate the rubric from it.</p>

@@ -14,7 +14,9 @@ export const INSTRUCTOR_ID: string = import.meta.env.VITE_INSTRUCTOR_ID ?? 'inst
 
 export const isConfigured = (): boolean => BASE !== '';
 
-const REQUEST_TIMEOUT_MS = 150_000;
+// A generated step is reviewed by the critique agent and may be written a second time: up to
+// three model calls in one request.
+const REQUEST_TIMEOUT_MS = 300_000;
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -56,6 +58,13 @@ export interface FeedbackEntry {
   step?: Step | 'all';
 }
 
+export interface CritiqueReport {
+  step: Step;
+  /** revised: sent back and written once more. unavailable: the review failed, this is the first draft. */
+  outcome: 'passed' | 'revised' | 'unavailable';
+  issues: string[];
+}
+
 export interface LabMaterial {
   lab_id: string;
   course_id: string;
@@ -77,6 +86,8 @@ export interface LabMaterial {
   quiz_status?: ApprovalStatus;
   rubric_status?: ApprovalStatus;
   feedback_history: FeedbackEntry[];
+  /** Only on the response to a generation: what the critique agent did. Not stored with the lab. */
+  critique?: CritiqueReport | null;
   version: number;
   generated_at: string;
   last_updated: string;
@@ -153,7 +164,7 @@ async function request<T>(path: string, init?: RequestInit, usesModel = false): 
     );
   }
 
-  // Generation takes 30-60 s on a real model; give up well after that instead of hanging forever.
+  // Generation takes 30-60 s per model call; give up well after that instead of hanging forever.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
