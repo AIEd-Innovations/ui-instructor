@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { downloadExport, stepStatus } from '../api/curriculum';
 import GenerateLabModal from '../components/GenerateLabModal';
-import { ApprovalPill, ErrorState, LoadingState, Notice, RefineBar, TypoCheck } from '../components/labBits';
+import { ApprovalPill, CritiqueNotice, ErrorState, LoadingState, Notice, RefineBar, TypoCheck } from '../components/labBits';
 import { useLab } from '../state/labStore';
 
 export default function MaterialPreview() {
@@ -95,6 +95,7 @@ export default function MaterialPreview() {
         <TypoCheck />
 
         {actionError && <Notice kind="error">{actionError}</Notice>}
+        <CritiqueNotice step="spec" />
 
         {specStatus === 'approved' && lab.approval_status !== 'approved' && (
           <Notice kind="info">Spec approved. Next: generate the quiz in the Lab Quiz tab.</Notice>

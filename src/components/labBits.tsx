@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { checkTypos } from '../api/curriculum';
-import type { ApprovalStatus, TypoIssue } from '../api/curriculum';
+import type { ApprovalStatus, Step, TypoIssue } from '../api/curriculum';
 import { useLab } from '../state/labStore';
 
 const APPROVAL_LABEL: Record<ApprovalStatus, string> = {
@@ -25,6 +25,32 @@ export function ApprovalPill({ status }: { status: ApprovalStatus }) {
 
 export function Notice({ kind, children }: { kind: 'error' | 'info'; children: React.ReactNode }) {
   return <div className={`notice notice-${kind}`}>{children}</div>;
+}
+
+const CRITIQUE_MESSAGE = {
+  passed: 'The critique agent reviewed this and found nothing to send back.',
+  revised: 'The critique agent sent this back once, and it was rewritten. It had raised:',
+  unavailable: 'The critique agent could not finish, so this is the first draft.',
+} as const;
+
+/**
+ * What the critique agent did with the step just generated. The report comes with that response
+ * only, so it is gone after the next change or a reload.
+ */
+export function CritiqueNotice({ step }: { step: Step }) {
+  const { lab } = useLab();
+  const critique = lab?.critique;
+  if (!critique || critique.step !== step) return null;
+  return (
+    <Notice kind="info">
+      {CRITIQUE_MESSAGE[critique.outcome]}
+      {critique.issues.length > 0 && (
+        <ul className="objective-list">
+          {critique.issues.map(issue => <li key={issue}>{issue}</li>)}
+        </ul>
+      )}
+    </Notice>
+  );
 }
 
 export function LoadingState({ what }: { what: string }) {
