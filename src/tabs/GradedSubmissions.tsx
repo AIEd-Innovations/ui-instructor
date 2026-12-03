@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import './GradedSubmissions.css';
-import { ASSIGNMENT_ID, assessmentConfigured, getResults, regradeResult, reviewResult, submitForGrading } from '../api/assessment';
+import { ASSIGNMENT_ID, assessmentConfigured, getPendingSubmissions, getResults, gradeAllPending, regradeResult, reviewResult, submitForGrading } from '../api/assessment';
 import type { AssessmentResult } from '../api/assessment';
 import { useLlmSettings } from '../state/useLlmSettings';
 import { downloadText, gradesCsv, safeFileName, studentReport } from './exportRows';
@@ -236,6 +236,11 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
   const [descending, setDescending] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [showGrade, setShowGrade] = useState(false);
+  // Student work in the database with no grade yet; null while unknown or unsupported.
+  const [waiting, setWaiting] = useState<number | null>(null);
+  const [grading, setGrading] = useState<string | null>(null);
+  const [gradingError, setGradingError] = useState<string | null>(null);
+  const { apiKey } = useLlmSettings();
 
   // null until the agent has answered; only used when the agent is configured.
   const [liveRows, setLiveRows] = useState<SubmissionRow[] | null>(null);
@@ -247,8 +252,33 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
     getResults()
       .then(results => { if (!cancelled) setLiveRows(results.map(rowFromResult)); })
       .catch(e => { if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Request failed'); });
+    getPendingSubmissions()
+      .then(pending => { if (!cancelled) setWaiting(pending.length); })
+      .catch(() => { /* the results error above already says if the agent is unreachable */ });
     return () => { cancelled = true; };
   }, []);
+
+  /** Grade everything students have handed in, then show the new grades. */
+  async function gradePendingWork() {
+    setGrading('Grading submissions…');
+    setGradingError(null);
+    try {
+      const out = await gradeAllPending((graded, remaining) => setGrading(`Graded ${graded}, ${remaining} to go…`));
+      setLiveRows((await getResults()).map(rowFromResult));
+      setWaiting((await getPendingSubmissions()).length);
+      setGrading(out.graded === 0 && out.failed.length === 0
+        ? 'There are no student submissions waiting to be graded.'
+        : `Graded ${out.graded} submission${out.graded === 1 ? '' : 's'}.`);
+      if (out.failed.length) {
+        setGradingError(`Not graded: ${out.failed.map(f => `${f.student_id} (${f.error})`).join('; ')}`);
+      }
+    } catch (e) {
+      setGrading(null);
+      setGradingError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  const gradingNow = grading?.endsWith('…') ?? false;
 
   const loading = assessmentConfigured && liveRows === null && loadError === null;
   const data = !assessmentConfigured ? SAMPLE_ROWS : (liveRows ?? []);
@@ -296,16 +326,29 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
             Download All (CSV)
           </button>
           <button
-            className="btn-primary"
+            className="btn-outline"
             onClick={() => setShowGrade(s => !s)}
             disabled={!assessmentConfigured}
-            title={assessmentConfigured ? undefined : 'The assessment agent is not configured'}
           >
-            Grade Submissions
+            Grade a File by Hand
+          </button>
+          <button
+            className="btn-primary"
+            onClick={() => void gradePendingWork()}
+            disabled={!assessmentConfigured || gradingNow}
+            title={assessmentConfigured ? 'Grade what students have handed in' : 'The assessment agent is not configured'}
+          >
+            {gradingNow ? 'Grading…' : `Grade Submissions${waiting ? ` (${waiting})` : ''}`}
           </button>
         </div>
       </div>
       <hr className="content-divider" />
+
+      {waiting !== null && waiting > 0 && !apiKey && (
+        <div className="notice notice-info">Add your API key in the left sidebar to grade with a real model.</div>
+      )}
+      {grading && <div className="notice notice-info">{grading}</div>}
+      {gradingError && <div className="notice notice-error">{gradingError}</div>}
 
       {showGrade && assessmentConfigured && (
         <GradeForm onGraded={addGraded} onClose={() => setShowGrade(false)} />
