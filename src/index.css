@@ -1770,15 +1770,17 @@ h1, h2, p {
 .login-diagnostics dd { margin: 0; word-break: break-all; }
 
 .course-select {
-  margin-left: auto;
   font: inherit;
   font-size: 12px;
+  width: 100%;
   color: var(--color-text-dark);
   background: var(--bg-white);
   border: 1px solid var(--color-border);
-  border-radius: 999px;
-  padding: 5px 10px;
-  max-width: 200px;
+  border-radius: 8px;
+  padding: 7px 10px;
 }
 
-.course-select + .api-key-btn { margin-left: 0; }
+.panel-btn.panel-btn--set { color: var(--color-primary); border-color: var(--color-primary); }
+
+/* The sign-in name and button sit at the right of the header. */
+.header .user-chip { margin-left: auto; }

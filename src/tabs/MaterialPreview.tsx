@@ -6,7 +6,7 @@ import { ApprovalPill, CritiqueNotice, ErrorState, LoadingState, Notice, RefineB
 import { useLab } from '../state/labStore';
 
 export default function MaterialPreview() {
-  const { lab, loading, error, notGenerated, busy, refresh, generate, approveStep, generateStep } = useLab();
+  const { lab, loading, error, notGenerated, needsCourse, busy, refresh, generate, approveStep, generateStep } = useLab();
   const [showGenerate, setShowGenerate] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -29,10 +29,11 @@ export default function MaterialPreview() {
         <div className="content-card empty-state">
           <h2>No lab material yet</h2>
           <p>
-            Upload a lecture PDF on the left if you want the agent to work from it, then
-            generate the lab spec, quiz and rubric.
+            {needsCourse
+              ? 'Add a course in the left sidebar, and your API key, when you are ready to create a lab.'
+              : 'Upload a lecture PDF on the left if you want the agent to work from it, then generate the lab spec, quiz and rubric.'}
           </p>
-          <button className="btn-primary" onClick={() => setShowGenerate(true)}>
+          <button className="btn-primary" onClick={() => setShowGenerate(true)} disabled={needsCourse}>
             Generate Lab Material
           </button>
         </div>

@@ -145,6 +145,7 @@ async function toAgentError(res: Response): Promise<AgentError> {
       code = error.code ?? code;
       message = error.message ?? message;
     }
+    if (res.status === 403) message = `${message}. Add or pick a course in the left sidebar first.`;
   } catch {
     /* response had no JSON body — keep the status text */
   }

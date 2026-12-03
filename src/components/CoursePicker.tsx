@@ -8,8 +8,9 @@ import { useCourse } from '../state/useCourse';
 const NEW_COURSE = '__new__';
 
 /**
- * Which course the instructor is working in. Labs and grades belong to a course, and the agents only
- * let an instructor into their own, so a new instructor has to create one before anything else works.
+ * Which course the instructor is working in, in the left sidebar. Labs and grades belong to a course, so
+ * generating or grading needs one, but nothing is asked up front: a new instructor can look around the
+ * whole dashboard first and add a course when they want to use it.
  * Hidden when the Curriculum Designer is not connected or predates courses: the default course is used.
  */
 export default function CoursePicker() {
@@ -27,9 +28,8 @@ export default function CoursePicker() {
       .then(me => {
         if (cancelled) return;
         setCourses(me.courses);
-        if (me.courses.length === 0) {
-          setCreating(true);
-        } else if (!me.courses.some(c => c.id === current.id)) {
+        if (me.courses.length === 0) return;
+        if (!me.courses.some(c => c.id === current.id)) {
           // The remembered or default course is not theirs: switch to one that is.
           setCourse(me.courses[0].id, me.courses[0].name);
         } else if (current.name === null) {
@@ -69,6 +69,12 @@ export default function CoursePicker() {
 
   return (
     <>
+      <div className="panel-section-label">Course</div>
+      {courses.length === 0 && (
+        <button className="panel-btn panel-btn-ghost" onClick={() => setCreating(true)}>
+          Add Course
+        </button>
+      )}
       {courses.length > 0 && (
         <select
           className="course-select"
@@ -82,8 +88,8 @@ export default function CoursePicker() {
       )}
       {creating && (
         <Modal
-          title={courses.length === 0 ? 'Create your first course' : 'New course'}
-          onClose={() => { if (!busy && courses.length > 0) { setCreating(false); setError(null); } }}
+          title={courses.length === 0 ? 'Add your first course' : 'New course'}
+          onClose={() => { if (!busy) { setCreating(false); setError(null); } }}
         >
           <p className="modal-subtitle">
             Labs and grades belong to a course, and only you can see the courses you create.
@@ -102,11 +108,9 @@ export default function CoursePicker() {
           </div>
           {error && <div className="notice notice-error">{error}</div>}
           <div className="modal-footer">
-            {courses.length > 0 && (
-              <button className="btn-outline" onClick={() => { setCreating(false); setError(null); }} disabled={busy}>
-                Cancel
-              </button>
-            )}
+            <button className="btn-outline" onClick={() => { setCreating(false); setError(null); }} disabled={busy}>
+              Cancel
+            </button>
             <button className="btn-primary" onClick={() => void create()} disabled={busy || name.trim() === ''}>
               {busy ? 'Creating…' : 'Create course'}
             </button>
