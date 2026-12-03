@@ -169,3 +169,78 @@ export function submitForGrading(studentId: string, files: File[]): Promise<Asse
   // No Content-Type: the browser sets the multipart boundary.
   return request('/submit', { method: 'POST', headers: assessmentLlmHeaders(), body: form }, GRADING_TIMEOUT_MS);
 }
+
+// ── Student submissions waiting to be graded ─────────────────────────────────
+
+export interface PendingSubmission {
+  submission_id: string;
+  student_id: string;
+  attempt: number;
+  files: string[];
+}
+
+export interface GradeBatch {
+  graded: AssessmentResult[];
+  failed: { submission_id: string; student_id: string; error: string }[];
+  remaining: number;
+}
+
+/** What students handed in for the assignment that nobody has graded yet. */
+export function getPendingSubmissions(): Promise<PendingSubmission[]> {
+  return request(`/submissions?assignment_id=${encodeURIComponent(ASSIGNMENT_ID)}&graded=false`);
+}
+
+function gradeBatch(skip: string[]): Promise<GradeBatch> {
+  const skipped = skip.map(id => `&skip=${encodeURIComponent(id)}`).join('');
+  // A batch is several model calls in a row.
+  return request(
+    `/grade-pending?assignment_id=${encodeURIComponent(ASSIGNMENT_ID)}&limit=3${skipped}`,
+    { method: 'POST', headers: assessmentLlmHeaders() },
+    3 * GRADING_TIMEOUT_MS,
+  );
+}
+
+/** Grade everything waiting, a few students per request. `onProgress` hears the running totals. */
+export async function gradeAllPending(
+  onProgress: (graded: number, remaining: number) => void = () => {},
+): Promise<{ graded: number; failed: GradeBatch['failed'] }> {
+  let graded = 0;
+  const failed: GradeBatch['failed'] = [];
+  for (;;) {
+    const batch = await gradeBatch(failed.map(f => f.submission_id));
+    graded += batch.graded.length;
+    failed.push(...batch.failed);
+    onProgress(graded, batch.remaining);
+    // Stop when nothing is left, or if a batch somehow made no progress at all.
+    if (batch.remaining === 0 || batch.graded.length + batch.failed.length === 0) return { graded, failed };
+  }
+}
+
+// ── The grading prompt ───────────────────────────────────────────────────────
+
+export interface GradingFile {
+  content: string;
+  default_content: string;
+  customized: boolean;
+  updated_at: string | null;
+}
+
+export function getGradingFile(): Promise<GradingFile> {
+  return request('/agent-config-file');
+}
+
+export function saveGradingFile(content: string): Promise<GradingFile> {
+  return request('/agent-config-file', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content }),
+  });
+}
+
+/** Back to the built-in prompt, and no standing preferences on this assignment either. */
+export async function deleteGradingFile(): Promise<GradingFile> {
+  const file = await request<GradingFile>('/agent-config-file', { method: 'DELETE' });
+  await saveAssessmentAgentConfig({ tone: 'Neutral', feedback_detail: 'Standard', partial_credit: 'Balanced', notes: '' })
+    .catch(() => { /* no assignment yet: there are no preferences to clear */ });
+  return file;
+}

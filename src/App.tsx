@@ -8,7 +8,9 @@ import GradedSubmissions from './tabs/GradedSubmissions';
 import Statistics from './tabs/Statistics';
 // import AgentCollaboration from './tabs/AgentCollaboration';
 import UploadMaterialModal from './components/UploadMaterialModal';
-import AgentConfigModal from './components/AgentConfigModal';
+import AgentFileView from './tabs/AgentFileView';
+import { AGENT_FILES } from './api/agentFiles';
+import type { AgentFileId } from './api/agentFiles';
 import ApiKeyModal from './components/ApiKeyModal';
 import StudentDetailModal from './components/StudentDetailModal';
 import LoginPage from './components/LoginPage';
@@ -78,7 +80,10 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
   const course = useCourse();
   const [activeTab, setActiveTab] = useState<Tab>('tasks');
   const [showUploadMaterial, setShowUploadMaterial] = useState(false);
-  const [showAgentConfig, setShowAgentConfig] = useState(false);
+  // Customize Agents swaps the lab tabs for one tab per agent.
+  const [customizing, setCustomizing] = useState(false);
+  const [agentId, setAgentId] = useState<AgentFileId>('curriculum');
+  const agent = AGENT_FILES.find(a => a.id === agentId) ?? AGENT_FILES[0];
   // Never opened on its own: the instructor sees the whole tool before being asked for anything.
   const [showApiKey, setShowApiKey] = useState(false);
   const { apiKey } = useLlmSettings();
@@ -140,8 +145,12 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
             <button className="panel-btn panel-btn-ghost" onClick={() => setShowUploadMaterial(true)}>
               Upload Material
             </button>
-            <button className="panel-btn panel-btn-ghost" onClick={() => setShowAgentConfig(true)}>
-              Customize Tutor Behavior
+            <button
+              className={`panel-btn panel-btn-ghost${customizing ? ' panel-btn--set' : ''}`}
+              onClick={() => setCustomizing(c => !c)}
+              aria-pressed={customizing}
+            >
+              {customizing ? 'Back to Lab' : 'Customize Agents'}
             </button>
             <button
               className={`panel-btn panel-btn-ghost${apiKey ? ' panel-btn--set' : ''}`}
@@ -154,25 +163,36 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
 
           <main className="main">
             <div className="tab-bar">
-              {tabs.map(tab => (
-                <button
-                  key={tab.id}
-                  className={`tab-btn${activeTab === tab.id ? ' active' : ''}`}
-                  onClick={() => setActiveTab(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
+              {customizing
+                ? AGENT_FILES.map(a => (
+                  <button
+                    key={a.id}
+                    className={`tab-btn${agentId === a.id ? ' active' : ''}`}
+                    onClick={() => setAgentId(a.id)}
+                  >
+                    {a.name}
+                  </button>
+                ))
+                : tabs.map(tab => (
+                  <button
+                    key={tab.id}
+                    className={`tab-btn${activeTab === tab.id ? ' active' : ''}`}
+                    onClick={() => setActiveTab(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
             </div>
 
-            <div className="content-scroll">{renderContent()}</div>
+            <div className="content-scroll">
+              {customizing ? <AgentFileView key={agent.id} agent={agent} /> : renderContent()}
+            </div>
           </main>
         </div>
       </div>
 
       {showUploadMaterial && <UploadMaterialModal onClose={() => setShowUploadMaterial(false)} />}
       {showApiKey && <ApiKeyModal onClose={() => setShowApiKey(false)} />}
-      {showAgentConfig && <AgentConfigModal onClose={() => setShowAgentConfig(false)} />}
       {selectedStudent && (
         <StudentDetailModal
           studentName={selectedStudent}

@@ -173,7 +173,7 @@ async function request<T>(path: string, init?: RequestInit, usesModel = false): 
   try {
     const headers = usesModel ? { ...(init?.headers as Record<string, string> | undefined), ...curriculumLlmHeaders() } : init?.headers;
     // A lab belongs to a course, and the agent only lets its owner touch it.
-    const url = path.startsWith('/curriculum/') ? withCourse(path) : path;
+    const url = path.startsWith('/curriculum/') || path.startsWith('/agent-configs/') ? withCourse(path) : path;
     res = await fetch(`${BASE}${url}`, { ...init, headers: await authHeaders(headers), signal: controller.signal });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
@@ -218,6 +218,29 @@ export function getMe(): Promise<Me> {
 
 export function createCourse(name: string): Promise<CourseSummary> {
   return request<CourseSummary>('/courses', json({ name }));
+}
+
+// ── Agent configuration files ────────────────────────────────────────────────
+
+export interface AgentFileResponse {
+  content: string;
+  default_content: string;
+  customized: boolean;
+  updated_at: string | null;
+}
+
+type CurriculumAgent = 'curriculum' | 'critique';
+
+export function getAgentFile(agent: CurriculumAgent): Promise<AgentFileResponse> {
+  return request<AgentFileResponse>(`/agent-configs/${agent}`);
+}
+
+export function saveAgentFile(agent: CurriculumAgent, content: string): Promise<AgentFileResponse> {
+  return request<AgentFileResponse>(`/agent-configs/${agent}`, { ...json({ content }), method: 'PUT' });
+}
+
+export function deleteAgentFile(agent: CurriculumAgent): Promise<AgentFileResponse> {
+  return request<AgentFileResponse>(`/agent-configs/${agent}`, { method: 'DELETE' });
 }
 
 // ── Lab material ─────────────────────────────────────────────────────────────

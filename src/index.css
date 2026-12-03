@@ -1784,3 +1784,19 @@ h1, h2, p {
 
 /* The sign-in name and button sit at the right of the header. */
 .header .user-chip { margin-left: auto; }
+
+.agent-file {
+  width: 100%;
+  min-height: 60vh;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--color-text-dark);
+  background: var(--bg-page);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.agent-file:focus { outline: none; border-color: var(--color-primary); }
