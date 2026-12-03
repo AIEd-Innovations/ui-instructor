@@ -72,7 +72,9 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = TIME
     const res = await fetch(`${BASE}${withCourse(path)}`, { ...init, headers: await authHeaders(init.headers), signal: controller.signal });
     if (!res.ok) {
       // FastAPI puts the reason in "detail"; show it when there is one.
-      const detail = await res.json().then(body => body?.detail, () => undefined);
+      const detail = res.status === 403
+        ? 'add or pick a course in the left sidebar first'
+        : await res.json().then(body => body?.detail, () => undefined);
       throw new Error(typeof detail === 'string'
         ? `The assessment agent returned an error (${res.status}): ${detail}`
         : `The assessment agent returned an error (${res.status}).`);

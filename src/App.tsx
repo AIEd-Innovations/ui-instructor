@@ -15,7 +15,7 @@ import LoginPage from './components/LoginPage';
 import { LabProvider } from './state/LabContext';
 import { useLab } from './state/labStore';
 import { useLlmSettings } from './state/useLlmSettings';
-import { clearLlmKey, hasLlmKey } from './api/llmKey';
+import { clearLlmKey } from './api/llmKey';
 import { signOut } from './auth/auth';
 import type { SignedInUser } from './auth/auth';
 import { formatSize, formatWhen, isConfigured } from './api/curriculum';
@@ -74,13 +74,13 @@ function MaterialFiles() {
 }
 
 function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => void }) {
-  const { lab } = useLab();
+  const { lab, needsCourse } = useLab();
   const course = useCourse();
   const [activeTab, setActiveTab] = useState<Tab>('tasks');
   const [showUploadMaterial, setShowUploadMaterial] = useState(false);
   const [showAgentConfig, setShowAgentConfig] = useState(false);
-  // Ask for the key right after sign-in, since every model request needs it.
-  const [showApiKey, setShowApiKey] = useState(() => !hasLlmKey());
+  // Never opened on its own: the instructor sees the whole tool before being asked for anything.
+  const [showApiKey, setShowApiKey] = useState(false);
   const { apiKey } = useLlmSettings();
   const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -110,17 +110,11 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
             <p>
               {lab
                 ? `${course.name ?? lab.course_id.toUpperCase()} — ${lab.title}`
-                : `${course.name ?? course.id.toUpperCase()} — no lab generated yet`}
+                : needsCourse
+                  ? 'No course yet — add one in the sidebar when you are ready'
+                  : `${course.name ?? course.id.toUpperCase()} — no lab generated yet`}
             </p>
           </div>
-          <CoursePicker />
-          <button
-            className={`api-key-btn${apiKey ? ' api-key-btn--set' : ''}`}
-            onClick={() => setShowApiKey(true)}
-            title={apiKey ? 'Your API key is set for this tab' : 'Add your API key to run requests on your own account'}
-          >
-            {apiKey ? '● API key set' : 'Add API key'}
-          </button>
           <span className="user-chip" title={user.email}>{user.name}</span>
           <button className="api-key-btn user-signout" onClick={onSignOut}>Sign out</button>
           {/* Placeholder, not hooked up to anything
@@ -137,6 +131,8 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
 
         <div className="body">
           <aside className={`left-panel${sidebarOpen ? '' : ' left-panel--collapsed'}`}>
+            <CoursePicker />
+
             <div className="panel-section-label">Lab Material</div>
 
             <MaterialFiles />
@@ -146,6 +142,13 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
             </button>
             <button className="panel-btn panel-btn-ghost" onClick={() => setShowAgentConfig(true)}>
               Customize Tutor Behavior
+            </button>
+            <button
+              className={`panel-btn panel-btn-ghost${apiKey ? ' panel-btn--set' : ''}`}
+              onClick={() => setShowApiKey(true)}
+              title={apiKey ? 'Your API key is set for this tab' : 'Add your API key to run requests on your own account'}
+            >
+              {apiKey ? '● API Key Set' : 'Add API Key'}
             </button>
           </aside>
 

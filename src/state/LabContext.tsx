@@ -20,6 +20,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notGenerated, setNotGenerated] = useState(false);
+  const [needsCourse, setNeedsCourse] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const loadFiles = useCallback(async () => {
@@ -38,10 +39,13 @@ export function LabProvider({ children }: { children: ReactNode }) {
       const material = await api.getLab();
       setLab(material);
       setNotGenerated(false);
+      setNeedsCourse(false);
       setError(null);
     } catch (err) {
       setLab(null);
-      if (err instanceof api.AgentError && err.code === 'LAB_NOT_FOUND') {
+      if (err instanceof api.AgentError && (err.code === 'LAB_NOT_FOUND' || err.status === 403)) {
+        // No course yet is not a failure to load: show the tool, and say what to add when it is used.
+        setNeedsCourse(err.status === 403);
         setNotGenerated(true);
         setError(null);
       } else {
@@ -93,6 +97,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       notGenerated,
+      needsCourse,
       busy,
       refresh,
       generate: params => run(() => api.generateSpec(params)),
@@ -133,7 +138,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [lab, files, loading, error, notGenerated, busy, refresh, run, loadFiles, resyncLab],
+    [lab, files, loading, error, notGenerated, needsCourse, busy, refresh, run, loadFiles, resyncLab],
   );
 
   return <LabContext.Provider value={value}>{children}</LabContext.Provider>;

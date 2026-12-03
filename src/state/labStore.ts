@@ -12,6 +12,8 @@ export interface LabState {
   error: string | null;
   /** True before the lab has ever been generated (agent returns LAB_NOT_FOUND). */
   notGenerated: boolean;
+  /** The agent refused the current course: the instructor has not added or picked one yet. */
+  needsCourse: boolean;
   /** A mutating call is in flight — disable the buttons that would race it. */
   busy: boolean;
 
