@@ -1,4 +1,4 @@
-import type { AssessmentResult } from '../api/assessment';
+import type { AssessmentResult, ProvenanceRecord } from '../api/assessment';
 
 export type SubmissionStatus = 'Graded' | 'Needs Review' | 'Reviewed';
 
@@ -28,6 +28,8 @@ export interface SubmissionRow {
   improvements: string[];
   regradeOf: string | null;
   regradeInstructions: string;
+  /** How the grade was produced; null for sample rows and older results. */
+  record: { label: string; value: string }[] | null;
   /** True only for sample rows: StudentDetailModal has hard-coded data for those names, not for real students. */
   hasDetails: boolean;
 }
@@ -54,6 +56,22 @@ function displayName(studentId: string): string {
     .filter(Boolean)
     .map(part => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
+}
+
+/** The grading record in an instructor's words. */
+export function gradingRecord(p: ProvenanceRecord | null | undefined, mock: boolean): SubmissionRow['record'] {
+  if (!p) return null;
+  const calls = p.llm_calls ?? [];
+  const record = [{ label: 'Model', value: mock ? 'Offline test model (no API key)' : p.model_id }];
+  const when = new Date(p.created_at);
+  if (!Number.isNaN(when.getTime())) record.push({ label: 'Graded on', value: when.toLocaleString() });
+  if (calls.length > 0) {
+    const seconds = calls.reduce((total, c) => total + c.latency_ms, 0) / 1000;
+    record.push({ label: 'Time taken', value: seconds < 1 ? 'under a second' : `${Math.round(seconds)} s` });
+  }
+  if (calls.length > 1) record.push({ label: 'Attempts', value: String(calls.length) });
+  if (p.spec_hash) record.push({ label: 'Rubric version', value: p.spec_hash.slice(0, 8) });
+  return record;
 }
 
 const STATUS_LABEL: Record<AssessmentResult['status'], SubmissionStatus> = {
@@ -87,6 +105,7 @@ export function rowFromResult(r: AssessmentResult): SubmissionRow {
     improvements: r.feedback?.improvements ?? [],
     regradeOf: r.regrade_of ?? null,
     regradeInstructions: r.regrade_instructions ?? '',
+    record: gradingRecord(r.provenance, r.mock),
     hasDetails: false,
   };
 }
@@ -123,6 +142,7 @@ function sample(
     improvements: [],
     regradeOf: null,
     regradeInstructions: '',
+    record: null,
     hasDetails: true,
   };
 }

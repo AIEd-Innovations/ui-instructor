@@ -39,6 +39,14 @@ export interface CriterionScore {
   evidence: string;
 }
 
+/** How a grade was produced (assessment_agent/models.py). Prompt text is not kept. */
+export interface ProvenanceRecord {
+  spec_hash: string;
+  model_id: string;
+  llm_calls: { latency_ms: number; success: boolean }[];
+  created_at: string;
+}
+
 export interface AssessmentResult {
   submission_id: string;
   student_id: string;
@@ -60,6 +68,8 @@ export interface AssessmentResult {
   final_score: number | null;
   instructor_notes?: string;
   created_at: string;
+  /** Missing on results saved before the agent recorded it. */
+  provenance?: ProvenanceRecord | null;
 }
 
 // ── Requests ────────────────────────────────────────────────────────────────
