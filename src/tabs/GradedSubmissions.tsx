@@ -500,6 +500,13 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
                           {row.hasDetails && (
                             <button className="btn-outline" onClick={() => onSelectStudent(row.name)}>Full student details</button>
                           )}
+                          {row.record && (
+                            <details className="grading-record">
+                              <summary className="preview-label">Grading record</summary>
+                              {row.record.map(item => <p key={item.label}>{item.label}: {item.value}</p>)}
+                              <p className="regrade-help">The current grading instructions are under Customize Agents.</p>
+                            </details>
+                          )}
                         </div>
                       </td>
                     </tr>

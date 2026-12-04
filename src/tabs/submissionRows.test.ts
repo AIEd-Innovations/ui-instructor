@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AssessmentResult } from '../api/assessment';
-import { SAMPLE_ROWS, compareRows, rowFromResult } from './submissionRows';
+import { SAMPLE_ROWS, compareRows, gradingRecord, rowFromResult } from './submissionRows';
 import type { SubmissionRow } from './submissionRows';
 
 function result(overrides: Partial<AssessmentResult> = {}): AssessmentResult {
@@ -143,5 +143,34 @@ describe('instructor review', () => {
     const { instructor_notes: _unused, ...older } = result;
     void _unused;
     expect(rowFromResult(older as never).instructorNotes).toBe('');
+  });
+});
+
+describe('gradingRecord', () => {
+  const provenance = {
+    spec_hash: '3f9a2c1b77aa0011',
+    model_id: 'claude-sonnet-5-5',
+    llm_calls: [{ latency_ms: 4000, success: false }, { latency_ms: 8400, success: true }],
+    created_at: '2026-12-04T10:00:00',
+  };
+  const values = (mock = false, p = provenance) =>
+    Object.fromEntries((gradingRecord(p, mock) ?? []).map(i => [i.label, i.value]));
+
+  it('describes the model, time, attempts and rubric version', () => {
+    expect(values()).toMatchObject({
+      Model: 'claude-sonnet-5-5', 'Time taken': '12 s', Attempts: '2', 'Rubric version': '3f9a2c1b',
+    });
+    expect(values()['Graded on']).toBeTruthy();
+  });
+
+  it('leaves out attempts when the first one worked, and names the offline model', () => {
+    const once = { ...provenance, llm_calls: [{ latency_ms: 5, success: true }] };
+    expect(values(true, once)).not.toHaveProperty('Attempts');
+    expect(values(true, once)).toMatchObject({ Model: 'Offline test model (no API key)', 'Time taken': 'under a second' });
+  });
+
+  it('is empty for results without a record', () => {
+    expect(rowFromResult(result()).record).toBeNull();
+    expect(rowFromResult(result({ provenance })).record).not.toBeNull();
   });
 });
