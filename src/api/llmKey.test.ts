@@ -67,3 +67,14 @@ describe('LLM key settings', () => {
     expect(vendorOf('nope')).toBeUndefined();
   });
 });
+
+describe('model descriptions', () => {
+  it('every model says what it is for and what it costs', async () => {
+    const { LLM_MODELS, PRICING_PAGES } = await import('./llmKey');
+    for (const model of LLM_MODELS) {
+      expect(model.about.length).toBeGreaterThan(10);
+      expect(model.price).toMatch(/^\$\d/);
+      expect(PRICING_PAGES[model.vendor]).toMatch(/^https:/);
+    }
+  });
+});

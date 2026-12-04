@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Modal from './Modal';
-import { LLM_MODELS, clearLlmKey, setLlmSettings, vendorOf } from '../api/llmKey';
+import { LLM_MODELS, PRICES_CHECKED, PRICING_PAGES, clearLlmKey, setLlmSettings, vendorOf } from '../api/llmKey';
 import { useLlmSettings } from '../state/useLlmSettings';
 
 interface Props {
@@ -14,6 +14,7 @@ export default function ApiKeyModal({ onClose }: Props) {
   const [key, setKey] = useState('');
   const [modelId, setModelId] = useState(saved.modelId);
   const vendor = vendorOf(modelId);
+  const model = LLM_MODELS.find(m => m.id === modelId);
 
   function save() {
     // An empty field keeps the key that is already set; use "Remove key" to clear it.
@@ -32,9 +33,17 @@ export default function ApiKeyModal({ onClose }: Props) {
         <label htmlFor="llm-model">Model</label>
         <select id="llm-model" value={modelId} onChange={e => setModelId(e.target.value)}>
           {LLM_MODELS.map(m => (
-            <option key={m.id} value={m.id}>{m.name} ({VENDOR_NAMES[m.vendor]})</option>
+            <option key={m.id} value={m.id}>{m.name} ({VENDOR_NAMES[m.vendor]}) · {m.price.split(' (')[0].split(' until')[0]}</option>
           ))}
         </select>
+        {model && (
+          <small>
+            <strong>{model.about}</strong><br />
+            {model.price} per million tokens, input / output, as of {PRICES_CHECKED}.{' '}
+            <a href={PRICING_PAGES[model.vendor]} target="_blank" rel="noreferrer">{VENDOR_NAMES[model.vendor]} pricing</a>.
+            Your provider account needs credit for the model you pick.
+          </small>
+        )}
         <small>Used by the Curriculum Designer. The Assessment Agent grades with the model set on the assignment.</small>
       </div>
 
