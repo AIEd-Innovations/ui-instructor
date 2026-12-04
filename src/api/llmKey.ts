@@ -11,20 +11,52 @@ export interface LlmModel {
   id: string;
   vendor: Vendor;
   name: string;
+  /** What the vendor says it is for, in short. */
+  about: string;
+  /** US dollars per million tokens, input / output, standard rate. */
+  price: string;
 }
+
+// Descriptions and prices summarise the vendors' own model and pricing pages as read on this date.
+// Vendors change both, so the picker shows the date and links to the page.
+export const PRICES_CHECKED = 'December 4, 2026';
+
+export const PRICING_PAGES: Record<Vendor, string> = {
+  anthropic: 'https://platform.claude.com/docs/en/about-claude/pricing',
+  openai: 'https://developers.openai.com/api/docs/pricing',
+  gemini: 'https://ai.google.dev/gemini-api/docs/pricing',
+};
 
 // Mirrors SUPPORTED_MODELS in both agents (curriculum-designer services/llm_models.py and
 // assessment_agent llm/models.py), which keep the same list. Keep the three in step.
 export const LLM_MODELS: readonly LlmModel[] = [
-  { id: 'claude-opus-5-5', vendor: 'anthropic', name: 'Claude Opus 5.5' },
-  { id: 'claude-sonnet-5-5', vendor: 'anthropic', name: 'Claude Sonnet 5.5' },
-  { id: 'claude-haiku-5-5', vendor: 'anthropic', name: 'Claude Haiku 5.5' },
-  { id: 'gpt-6-astra', vendor: 'openai', name: 'GPT-6 Astra' },
-  { id: 'gpt-6.1-sol', vendor: 'openai', name: 'GPT-6.1 Sol' },
-  { id: 'gpt-6-luna', vendor: 'openai', name: 'GPT-6 Luna' },
-  { id: 'gemini-4-argon', vendor: 'gemini', name: 'Gemini 4 Argon' },
-  { id: 'gemini-3.8-flash', vendor: 'gemini', name: 'Gemini 3.8 Flash' },
-  { id: 'gemini-3.5-flash-lite', vendor: 'gemini', name: 'Gemini 3.5 Flash-Lite' },
+  { id: 'claude-opus-5-5', vendor: 'anthropic', name: 'Claude Opus 5.5',
+    about: "For long-running agentic coding and knowledge work.",
+    price: '$4 / $20' },
+  { id: 'claude-sonnet-5-5', vendor: 'anthropic', name: 'Claude Sonnet 5.5',
+    about: "Anthropic's best combination of speed and intelligence.",
+    price: '$2 / $10' },
+  { id: 'claude-haiku-5-5', vendor: 'anthropic', name: 'Claude Haiku 5.5',
+    about: "For high-volume, speed-sensitive tasks.",
+    price: '$0.10 / $0.50 (more for very long prompts)' },
+  { id: 'gpt-6-astra', vendor: 'openai', name: 'GPT-6 Astra',
+    about: "The top GPT-6 tier, and the most expensive model here.",
+    price: '$10 / $50' },
+  { id: 'gpt-6.1-sol', vendor: 'openai', name: 'GPT-6.1 Sol',
+    about: "A mid-priced GPT model.",
+    price: '$2 / $10' },
+  { id: 'gpt-6-luna', vendor: 'openai', name: 'GPT-6 Luna',
+    about: "OpenAI's most efficient model, for focused, high-volume tasks.",
+    price: '$0.10 / $0.50' },
+  { id: 'gemini-4-argon', vendor: 'gemini', name: 'Gemini 4 Argon',
+    about: "Deprecated by Google: from December 15 it is replaced by Gemini 4 Carbon.",
+    price: '$4 / $20' },
+  { id: 'gemini-3.8-flash', vendor: 'gemini', name: 'Gemini 3.8 Flash',
+    about: "Previous-generation Flash model for software and agent work.",
+    price: '$0.75 / $3.75 until Dec 31, then $1.50 / $7.50' },
+  { id: 'gemini-3.5-flash-lite', vendor: 'gemini', name: 'Gemini 3.5 Flash-Lite',
+    about: "Google's fastest, most cost-effective 3.5 model.",
+    price: '$0.30 / $2.50' },
 ];
 
 export const DEFAULT_MODEL_ID = 'claude-sonnet-5-5';
