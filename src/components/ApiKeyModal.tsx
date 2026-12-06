@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import Modal from './Modal';
-import { LLM_MODELS, PRICES_CHECKED, PRICING_PAGES, clearLlmKey, setLlmSettings, vendorOf } from '../api/llmKey';
+import { LLM_MODELS, PRICES_CHECKED, PRICING_PAGES, VENDOR_NAMES, clearLlmKey, keyProblem, setLlmSettings, vendorOf } from '../api/llmKey';
 import { useLlmSettings } from '../state/useLlmSettings';
 
 interface Props {
   onClose: () => void;
 }
-
-const VENDOR_NAMES = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Google' } as const;
 
 export default function ApiKeyModal({ onClose }: Props) {
   const saved = useLlmSettings();
@@ -15,6 +13,7 @@ export default function ApiKeyModal({ onClose }: Props) {
   const [modelId, setModelId] = useState(saved.modelId);
   const vendor = vendorOf(modelId);
   const model = LLM_MODELS.find(m => m.id === modelId);
+  const problem = keyProblem(modelId, key);
 
   function save() {
     // An empty field keeps the key that is already set; use "Remove key" to clear it.
@@ -44,7 +43,10 @@ export default function ApiKeyModal({ onClose }: Props) {
             Your provider account needs credit for the model you pick.
           </small>
         )}
-        <small>Used by the Curriculum Designer. The Assessment Agent grades with the model set on the assignment.</small>
+        <small>
+          Used by the Curriculum Designer. A lab you send to the Assessment Agent is graded with the model
+          selected when you send it.
+        </small>
       </div>
 
       <div className="llm-field">
@@ -69,12 +71,14 @@ export default function ApiKeyModal({ onClose }: Props) {
         built-in default, which may be a demo model.
       </div>
 
+      {problem && <div className="notice notice-error">{problem}</div>}
+
       <div className="modal-footer">
         {saved.apiKey && (
           <button className="btn-outline" onClick={() => { clearLlmKey(); setKey(''); }}>Remove key</button>
         )}
         <button className="btn-outline" onClick={onClose}>Cancel</button>
-        <button className="btn-primary" onClick={save}>Save</button>
+        <button className="btn-primary" onClick={save} disabled={problem !== null}>Save</button>
       </div>
     </Modal>
   );

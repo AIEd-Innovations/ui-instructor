@@ -1556,6 +1556,7 @@ h1, h2, p {
 
 .question-text {
   line-height: 1.6;
+  white-space: pre-wrap;
 }
 
 .question-answer {

@@ -120,9 +120,48 @@ export function curriculumLlmHeaders(): Record<string, string> {
 }
 
 /**
- * Headers for the Assessment Agent: only the key. It grades with the model set on the
- * assignment, so the key has to be for that model's vendor.
+ * Headers for grading with the Assessment Agent. It grades with the model set on the
+ * assignment; the model sent here lets it refuse a key that belongs to another vendor.
  */
 export function assessmentLlmHeaders(): Record<string, string> {
-  return settings.apiKey ? { 'X-LLM-API-Key': settings.apiKey } : {};
+  return curriculumLlmHeaders();
+}
+
+/**
+ * Headers for sending a lab to the Assessment Agent: the model it should be graded with.
+ * No key, because importing calls no model. Without a key the instructor has not set up a
+ * model, so the assignment keeps the one it has.
+ */
+export function assessmentModelHeaders(): Record<string, string> {
+  return settings.apiKey ? { 'X-LLM-Model': settings.modelId } : {};
+}
+
+export const VENDOR_NAMES: Record<Vendor, string> = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Google' };
+
+/** The vendor a key's prefix points to, if it is a familiar one. */
+export function vendorOfKey(apiKey: string): Vendor | undefined {
+  const key = apiKey.trim();
+  if (key.startsWith('sk-ant-')) return 'anthropic';
+  if (key.startsWith('sk-')) return 'openai';
+  if (key.startsWith('AIza')) return 'gemini';
+  return undefined;
+}
+
+/**
+ * Why this model and key cannot be saved together, or null. Stops one vendor's key from
+ * being sent to another: a pasted key of the wrong vendor, or a saved key left in place
+ * after switching to another vendor's model.
+ */
+export function keyProblem(modelId: string, typedKey: string): string | null {
+  const vendor = vendorOf(modelId);
+  if (!vendor) return null;
+  const typed = vendorOfKey(typedKey);
+  if (typed && typed !== vendor) {
+    return `That looks like a key for ${VENDOR_NAMES[typed]}. Paste a key for ${VENDOR_NAMES[vendor]}, or pick another model.`;
+  }
+  const savedVendor = vendorOf(settings.modelId);
+  if (!typedKey.trim() && settings.apiKey && savedVendor && savedVendor !== vendor) {
+    return `The saved key was entered for ${VENDOR_NAMES[savedVendor]}. Paste a key for ${VENDOR_NAMES[vendor]} to switch.`;
+  }
+  return null;
 }

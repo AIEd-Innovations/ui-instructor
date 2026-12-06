@@ -71,8 +71,8 @@ function RegradeForm({ submissionId, onRegraded }: RegradeFormProps) {
       </label>
       <div className="regrade-help">
         {apiKey
-          ? 'Regrading with your API key. It has to be for the assignment’s model vendor.'
-          : 'No API key set, so the agent returns a mock grade marked as not real. Use “Add API key” at the top of the page.'}
+          ? 'Regrading with your API key. It has to match the model chosen when the lab was sent to the Assessment Agent.'
+          : 'No API key set, so the agent returns a mock grade marked as not real. Use “Add API Key” in the left sidebar.'}
       </div>
       {error && <div className="notice notice-error">{error}</div>}
       <div className="regrade-actions">
@@ -143,8 +143,8 @@ function GradeForm({ onGraded, onClose }: GradeFormProps) {
       </label>
       <div className="regrade-help">
         {apiKey
-          ? 'Grading with your API key. It has to be for the assignment’s model vendor.'
-          : 'No API key set, so the agent returns a mock grade marked as not real. Use “Add API key” at the top of the page.'}
+          ? 'Grading with your API key. It has to match the model chosen when the lab was sent to the Assessment Agent.'
+          : 'No API key set, so the agent returns a mock grade marked as not real. Use “Add API Key” in the left sidebar.'}
       </div>
       {error && <div className="notice notice-error">{error}</div>}
       <div className="regrade-actions">
