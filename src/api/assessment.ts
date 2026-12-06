@@ -7,7 +7,7 @@
 import { authHeaders } from '../auth/auth';
 import { getCourseId, withCourse } from '../state/course';
 import { LAB_ID } from './curriculum';
-import { assessmentLlmHeaders } from './llmKey';
+import { assessmentLlmHeaders, assessmentModelHeaders } from './llmKey';
 
 const BASE = import.meta.env.VITE_ASSESSMENT_URL ?? '';
 // "Send to Assessment Agent" imports a lab under its own ID, so the lab's assignment is the default.
@@ -159,10 +159,11 @@ export interface ImportAck {
 /**
  * Copy an approved Curriculum Designer lab into the Assessment Agent as an assignment, so it can
  * grade against that lab's rubric. Importing again replaces the rubric and keeps uploaded solutions.
- * The agent fetches the lab itself, so the lab has to be approved there first.
+ * The agent fetches the lab itself, so the lab has to be approved there first. The assignment is
+ * set to be graded with the instructor's selected model, if they have set a key.
  */
 export function importLabAsAssignment(labId: string): Promise<ImportAck> {
-  return request(`/assignments/import/${encodeURIComponent(labId)}`, { method: 'POST' });
+  return request(`/assignments/import/${encodeURIComponent(labId)}`, { method: 'POST', headers: assessmentModelHeaders() });
 }
 
 /**

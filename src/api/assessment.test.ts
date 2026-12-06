@@ -147,6 +147,13 @@ describe('reviewResult', () => {
 });
 
 describe('importLabAsAssignment', () => {
+  it('says which model to grade with, without sending the key', async () => {
+    stubFetch(async () => Response.json({ imported: ['lab4'], material: false }));
+    setLlmSettings({ apiKey: 'sk-proj-x', modelId: 'gpt-6.1-sol' });
+    await importLabAsAssignment('lab4');
+    expect(lastCall()[1].headers).toEqual({ 'X-LLM-Model': 'gpt-6.1-sol' });
+  });
+
   it('imports a lab by id', async () => {
     stubFetch(async () => Response.json({ imported: ['lab4', 'lab4-quiz'], material: true }));
     const ack = await importLabAsAssignment('lab4');
@@ -172,7 +179,7 @@ describe('submitForGrading', () => {
     expect(form.get('student_id')).toBe('alex_morgan');
     expect(form.get('assignment_id')).toBe(ASSIGNMENT_ID);
     expect(form.getAll('files')).toHaveLength(2);
-    expect(init.headers).toEqual({ 'X-LLM-API-Key': 'sk-test' });
+    expect(init.headers).toEqual({ 'X-LLM-API-Key': 'sk-test', 'X-LLM-Model': expect.any(String) });
   });
 
   it('shows why the agent refused a file', async () => {

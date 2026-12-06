@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   assessmentLlmHeaders,
+  assessmentModelHeaders,
   clearLlmKey,
   curriculumLlmHeaders,
   getLlmSettings,
   hasLlmKey,
+  keyProblem,
   setLlmSettings,
   vendorOf,
+  vendorOfKey,
 } from './llmKey';
 
 // Tests run in Node, so give the module in-memory stand-ins for the browser storages.
@@ -38,13 +41,34 @@ describe('LLM key settings', () => {
   it('sends no headers until a key is set', () => {
     expect(curriculumLlmHeaders()).toEqual({});
     expect(assessmentLlmHeaders()).toEqual({});
+    expect(assessmentModelHeaders()).toEqual({});
     expect(hasLlmKey()).toBe(false);
   });
 
-  it('sends the key and model to the Curriculum Designer, and only the key to the Assessment Agent', () => {
+  it('sends the key and model to both agents, and only the model when importing', () => {
     setLlmSettings({ apiKey: '  sk-test  ', modelId: 'gpt-6-luna' });
     expect(curriculumLlmHeaders()).toEqual({ 'X-LLM-API-Key': 'sk-test', 'X-LLM-Model': 'gpt-6-luna' });
-    expect(assessmentLlmHeaders()).toEqual({ 'X-LLM-API-Key': 'sk-test' });
+    expect(assessmentLlmHeaders()).toEqual({ 'X-LLM-API-Key': 'sk-test', 'X-LLM-Model': 'gpt-6-luna' });
+    expect(assessmentModelHeaders()).toEqual({ 'X-LLM-Model': 'gpt-6-luna' });
+  });
+
+  it('reads the vendor from a key prefix', () => {
+    expect(vendorOfKey(' sk-ant-x ')).toBe('anthropic');
+    expect(vendorOfKey('sk-proj-x')).toBe('openai');
+    expect(vendorOfKey('AIzaX')).toBe('gemini');
+    expect(vendorOfKey('something-else')).toBeUndefined();
+  });
+
+  it('will not save one vendor\'s key with another vendor\'s model', () => {
+    expect(keyProblem('claude-sonnet-5-5', 'sk-proj-x')).toContain('key for OpenAI');
+    expect(keyProblem('gpt-6.1-sol', 'sk-proj-x')).toBeNull();
+    expect(keyProblem('gemini-3.8-flash', 'unfamiliar')).toBeNull();
+    expect(keyProblem('gemini-3.8-flash', '')).toBeNull();
+
+    setLlmSettings({ apiKey: 'sk-proj-x', modelId: 'gpt-6.1-sol' });
+    expect(keyProblem('gpt-6-luna', '')).toBeNull();
+    expect(keyProblem('claude-sonnet-5-5', '')).toContain('saved key was entered for OpenAI');
+    expect(keyProblem('claude-sonnet-5-5', 'sk-ant-x')).toBeNull();
   });
 
   it('forgets the key when cleared but keeps the model', () => {

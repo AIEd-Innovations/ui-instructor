@@ -52,7 +52,7 @@ The `@calpoly.edu` check in the page is a convenience, not security: anyone can 
 
 ## Instructor API key
 
-The instructor uses their own model account: **Add API key** (top right) takes a model and a key. The key is held in memory only, never in `localStorage`, `sessionStorage`, cookies or the URL, so reloading the tab forgets it. It is sent as `X-LLM-API-Key` (plus `X-LLM-Model` for the Curriculum Designer) only on requests that call a model: generate, request changes, check typos and regrade. The Assessment Agent grades with the model set on the assignment, so the key has to be for that vendor. Code: `src/api/llmKey.ts`.
+The instructor uses their own model account: **Add API Key** (left sidebar) takes a model and a key. The key is held in memory only, never in `localStorage`, `sessionStorage`, cookies or the URL, so reloading the tab forgets it. It is sent as `X-LLM-API-Key`, with `X-LLM-Model`, only on requests that call a model: generate, request changes, check typos, grade and regrade. Sending a lab to the Assessment Agent sends `X-LLM-Model` alone, which sets the model the assignment is graded with; the agent refuses to grade with a key for another vendor, and the key dialog will not save a key that does not fit the selected model's vendor. Code: `src/api/llmKey.ts`.
 
 ## How it is put together
 

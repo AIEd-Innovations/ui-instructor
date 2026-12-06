@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { ASSIGNMENT_ID, assessmentConfigured, importLabAsAssignment } from '../api/assessment';
 import { LAB_ID, downloadExport, stepStatus } from '../api/curriculum';
+import { LLM_MODELS, getLlmSettings, hasLlmKey } from '../api/llmKey';
 import { ApprovalPill, CritiqueNotice, ErrorState, LoadingState, Notice, RefineBar, TypoCheck } from '../components/labBits';
 import { useLab } from '../state/labStore';
 
@@ -53,10 +54,12 @@ export default function LabQuizPreview() {
     setActionError(null);
     setImported(null);
     try {
+      const model = hasLlmKey() ? LLM_MODELS.find(m => m.id === getLlmSettings().modelId) : undefined;
       const ack = await importLabAsAssignment(LAB_ID);
       setImported(
         `Sent to the Assessment Agent as ${ack.imported.join(' and ')}` +
           `${ack.material ? ', with the uploaded material' : ''}. ` +
+          (model ? `It will be graded with ${model.name}. ` : '') +
           (ack.imported[0] === ASSIGNMENT_ID
             ? 'Grade its submissions in the Student Submissions tab.'
             : `To see its grades, set VITE_ASSIGNMENT_ID to ${ack.imported[0]}.`),
