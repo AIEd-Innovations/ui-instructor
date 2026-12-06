@@ -1,97 +1,110 @@
-const gradeDistribution = [
-  { label: '90–100 (A)', count: 8, maxCount: 35 },
-  { label: '80–89 (B)', count: 12, maxCount: 35 },
-  { label: '70–79 (C)', count: 9, maxCount: 35 },
-  { label: '60–69 (D)', count: 4, maxCount: 35 },
-  { label: 'Below 60', count: 2, maxCount: 35 },
-];
+import { useEffect, useState } from 'react';
 
-const aiStats = [
-  { label: 'Total prompts', value: '195' },
-  { label: 'Avg per student', value: '16.3' },
-  { label: 'Progressive hints given', value: '87' },
-  { label: 'Direct answers blocked', value: '14' },
-  { label: 'Escalations to instructor', value: '3' },
-  { label: 'Avg completion time', value: '47 min' },
-];
+import { ASSIGNMENT_ID, assessmentConfigured, getPendingSubmissions, getResults } from '../api/assessment';
+import { classStats } from './classStats';
+import { SAMPLE_ROWS, compareRows, rowFromResult } from './submissionRows';
+import type { SubmissionRow, SubmissionStatus } from './submissionRows';
 
-const perStudent = [
-  { name: 'Alex M', score: 92, prompts: 12, hints: 4, status: 'On Track' },
-  { name: 'Bella K', score: 88, prompts: 9, hints: 3, status: 'On Track' },
-  { name: 'Carlos R', score: 45, prompts: 31, hints: 9, status: 'Flagged' },
-  { name: 'Dana W', score: 85, prompts: 15, hints: 5, status: 'On Track' },
-  { name: 'Ethan L', score: 62, prompts: 22, hints: 8, status: 'Needs Help' },
-  { name: 'Fiona S', score: 79, prompts: 10, hints: 5, status: 'On Track' },
-  { name: 'Jake N', score: 71, prompts: 20, hints: 7, status: 'On Track' },
-  { name: 'Nina Q', score: 48, prompts: 28, hints: 7, status: 'Flagged' },
-];
+// Deactivated until the student agent records tutoring activity: these were sample numbers with
+// no data source. The "AI Assistance" list and the Prompts and Hints columns used them.
+// const aiStats = [
+//   { label: 'Total prompts', value: '195' },
+//   { label: 'Avg per student', value: '16.3' },
+//   { label: 'Progressive hints given', value: '87' },
+//   { label: 'Direct answers blocked', value: '14' },
+//   { label: 'Escalations to instructor', value: '3' },
+//   { label: 'Avg completion time', value: '47 min' },
+// ];
 
-function statusColor(status: string) {
-  if (status === 'On Track') return 'var(--color-on-track)';
-  if (status === 'Needs Help') return 'var(--color-needs-help)';
-  if (status === 'Flagged') return 'var(--color-flagged)';
-  return 'var(--color-text-muted)';
+function statusColor(status: SubmissionStatus) {
+  if (status === 'Needs Review') return 'var(--color-needs-help)';
+  return 'var(--color-on-track)';
 }
 
 export default function Statistics() {
+  // null until the agent has answered; only used when the agent is configured.
+  const [liveRows, setLiveRows] = useState<SubmissionRow[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Student work with no grade yet; null while unknown or unsupported.
+  const [waiting, setWaiting] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!assessmentConfigured) return;
+    let cancelled = false; // ignore the answer if the tab was closed before it arrived
+    getResults()
+      .then(results => { if (!cancelled) setLiveRows(results.map(rowFromResult)); })
+      .catch(e => { if (!cancelled) setLoadError(e instanceof Error ? e.message : 'Request failed'); });
+    getPendingSubmissions()
+      .then(pending => { if (!cancelled) setWaiting(pending.length); })
+      .catch(() => { /* the results error above already says if the agent is unreachable */ });
+    return () => { cancelled = true; };
+  }, []);
+
+  const data = !assessmentConfigured ? SAMPLE_ROWS : liveRows;
+  const stats = data ? classStats(data) : null;
+  const students = [...(data ?? [])].sort((a, b) => compareRows(a, b, 'lastName'));
+  const largestBand = Math.max(1, ...(stats?.distribution.map(b => b.count) ?? []));
+
+  const cards = [
+    { label: 'Class Average', value: stats?.average != null ? `${stats.average}%` : '—' },
+    { label: 'Students Graded', value: stats ? stats.students - stats.unscored : '—' },
+    { label: 'Waiting to Grade', value: waiting ?? '—' },
+    { label: 'Needs Review', value: stats?.needsReview ?? '—' },
+    { label: 'Reviewed', value: stats?.reviewed ?? '—' },
+  ];
+
   return (
     <div className="content-card">
       <div className="content-header">
         <div className="content-title">
           <h2>Lab 4 Statistics</h2>
-          <p>Full overview — grading, AI assistance, per-student breakdown</p>
+          <p>
+            {!assessmentConfigured && 'Demo mode: the assessment agent is not configured, so these are sample students.'}
+            {assessmentConfigured && !loadError && (data ? `Each student's current grade for ${ASSIGNMENT_ID}` : 'Loading results…')}
+            {loadError && 'Results unavailable'}
+          </p>
         </div>
       </div>
       <hr className="content-divider" />
 
+      {loadError && <div className="notice notice-error" role="alert">{loadError}</div>}
+      {stats && stats.mock > 0 && (
+        <div className="notice notice-info">
+          {stats.mock === 1 ? '1 mock grade is' : `${stats.mock} mock grades are`} not counted in the average or distribution.
+        </div>
+      )}
+
       {/* Summary cards */}
       <div className="stats-cards">
-        <div className="stat-card">
-          <div className="stat-card-label">Class Average</div>
-          <div className="stat-card-value">78.4%</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-card-label">Submissions</div>
-          <div className="stat-card-value">35 / 35</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-card-label">Auto-graded</div>
-          <div className="stat-card-value">30</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-card-label">Needs Review</div>
-          <div className="stat-card-value">3</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-card-label">Flagged</div>
-          <div className="stat-card-value">2</div>
-        </div>
+        {cards.map(card => (
+          <div key={card.label} className="stat-card">
+            <div className="stat-card-label">{card.label}</div>
+            <div className="stat-card-value">{card.value}</div>
+          </div>
+        ))}
       </div>
 
       <div className="stats-columns">
         {/* Left column */}
         <div>
           <div className="stats-section-title">Grade Distribution</div>
-          {gradeDistribution.map(row => (
+          {stats?.distribution.map(row => (
             <div key={row.label} className="grade-bar-row">
               <div className="grade-bar-label">{row.label}</div>
               <div className="grade-bar-track">
-                <div
-                  className="grade-bar-fill"
-                  style={{ width: `${(row.count / row.maxCount) * 100}%` }}
-                />
+                <div className="grade-bar-fill" style={{ width: `${(row.count / largestBand) * 100}%` }} />
               </div>
               <div className="grade-bar-count">{row.count}</div>
             </div>
           ))}
 
-          <div className="stats-section-title" style={{ marginTop: 28 }}>AI Assistance</div>
+          {/* <div className="stats-section-title" style={{ marginTop: 28 }}>AI Assistance</div>
           {aiStats.map(row => (
             <div key={row.label} className="ai-stat-row">
               <span style={{ color: 'var(--color-text-dark)' }}>{row.label}</span>
               <span className="ai-stat-value">{row.value}</span>
             </div>
-          ))}
+          ))} */}
         </div>
 
         {/* Right column */}
@@ -102,19 +115,25 @@ export default function Statistics() {
               <tr>
                 <th>Student</th>
                 <th>Score</th>
-                <th>Prompts</th>
-                <th>Hints</th>
+                {/* <th>Prompts</th>
+                <th>Hints</th> */}
                 <th>Status</th>
               </tr>
             </thead>
             <tbody>
-              {perStudent.map(row => (
-                <tr key={row.name}>
+              {data && students.length === 0 && (
+                <tr><td colSpan={3}>No graded submissions yet.</td></tr>
+              )}
+              {students.map(row => (
+                <tr key={row.id}>
                   <td>{row.name}</td>
-                  <td style={{ fontWeight: 600 }}>{row.score}</td>
-                  <td>{row.prompts}</td>
-                  <td>{row.hints}</td>
-                  <td style={{ color: statusColor(row.status), fontWeight: 500, fontSize: 12 }}>{row.status}</td>
+                  <td style={{ fontWeight: 600 }}>
+                    {row.score ?? '—'}
+                    <span className="score-max"> / {row.maxScore}</span>
+                  </td>
+                  <td style={{ color: statusColor(row.status), fontWeight: 500, fontSize: 12 }}>
+                    {row.status}{row.mock && ' (mock)'}
+                  </td>
                 </tr>
               ))}
             </tbody>
