@@ -1,12 +1,12 @@
 # AI Ed Innovations: Instructor UI
 
 React + Vite + TypeScript dashboard for instructors. The Lab Tasks and Lab Quiz tabs call the **Curriculum Designer** agent directly
-(there is no orchestrator in between). The other tabs still show sample data.
+(there is no orchestrator in between). Student Submissions and Statistics call the **Assessment Agent**.
 
 | Tab | Backed by |
 |---|---|
 | Lab Tasks, Lab Quiz | Curriculum Designer (`curriculum-designer` repo, port 8003) |
-| Student Submissions, Statistics | sample data for now |
+| Student Submissions, Statistics | Assessment Agent grades (sample students when it is not configured) |
 
 The Student Activity and AI Overview tabs are commented out in `src/App.tsx` (kept, not deleted). `src/api/agents.ts` is legacy code for an
 orchestrator that was never built; nothing uses it.
