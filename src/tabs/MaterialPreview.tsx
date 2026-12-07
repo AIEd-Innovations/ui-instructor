@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { downloadExport, stepStatus } from '../api/curriculum';
 import GenerateLabModal from '../components/GenerateLabModal';
-import { ApprovalPill, CritiqueNotice, ErrorState, LoadingState, Notice, RefineBar, TypoCheck } from '../components/labBits';
+import { ApprovalPill, CritiqueNotice, ErrorState, LoadingState, Notice, RefineBar } from '../components/labBits';
 import { useLab } from '../state/labStore';
 
 export default function MaterialPreview() {
@@ -93,7 +93,7 @@ export default function MaterialPreview() {
 
         <hr className="content-divider" />
 
-        <TypoCheck />
+        {/* Check typos is off until the material reviewer agent replaces it. <TypoCheck /> */}
 
         {actionError && <Notice kind="error">{actionError}</Notice>}
         <CritiqueNotice step="spec" />

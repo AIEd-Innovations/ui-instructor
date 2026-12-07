@@ -1515,8 +1515,11 @@ h1, h2, p {
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
-  max-height: 460px;
+  box-sizing: border-box;
+  height: 460px;
+  min-height: 160px;
   overflow-y: auto;
+  resize: vertical;
 }
 
 .source-note {
