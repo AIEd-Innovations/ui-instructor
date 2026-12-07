@@ -20,8 +20,8 @@ Add a course; labs and grades belong to it and only its owner sees them. Add you
 
 ## 3. Create a lab
 1. Upload lecture PDFs (optional, and fine before the lab exists).
-2. **Lab Tasks**: generate. Only the spec is written. Approve it, or send feedback to rewrite it.
-3. **Lab Quiz**: generate the quiz, approve; generate the rubric, approve.
+2. **Lab Tasks**: generate. Only the spec is written. Generate the rubric from it, send feedback to rewrite either, then **Approve lab tasks** approves both.
+3. **Lab Quiz**: generate the quiz, approve.
 
 Before you see a new step, the critique agent reviews it and may send it back once. A note says what it did. Changing an earlier step means approving the later ones again. PDFs of the lab, quiz and rubric can be exported.
 

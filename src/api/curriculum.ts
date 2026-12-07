@@ -283,8 +283,8 @@ export function generateSpec(
 }
 
 /**
- * Generate or regenerate one step. With `feedback` the agent addresses it. The quiz needs an
- * approved spec and the rubric an approved quiz; changing a step sends the later steps back to pending.
+ * Generate or regenerate one step. With `feedback` the agent addresses it. The rubric is written
+ * from the spec alone and the quiz needs an approved spec; changing the spec sends both back to pending.
  */
 export function generateStep(
   step: Step,
