@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getLabKey, isConfigured, listLabs } from '../api/curriculum';
 import type { LabSummary } from '../api/curriculum';
-import { chosenLabId, nextLabId, setLabId } from '../state/labSelection';
+import { chosenLabId, newLabId, setLabId } from '../state/labSelection';
 import { useLab } from '../state/labStore';
 import { useCourse } from '../state/useCourse';
 import { useLabId } from '../state/useLabId';
@@ -29,7 +29,7 @@ export default function LabPicker() {
         if (cancelled) return;
         setLabs(found);
         // First visit to this course: open its newest lab, or start its first one.
-        if (!chosenLabId(course.id)) setLabId(found[0]?.lab_id ?? nextLabId(course.id, []), course.id);
+        if (!chosenLabId(course.id)) setLabId(found[0]?.lab_id ?? newLabId(course.id, []), course.id);
       })
       .catch(() => { if (!cancelled) setLabs(null); });
     return () => { cancelled = true; };
@@ -66,7 +66,7 @@ export default function LabPicker() {
         className="course-select"
         aria-label="Lab"
         value={labId}
-        onChange={e => setLabId(e.target.value === NEW_LAB ? nextLabId(course.id, labs.map(l => l.lab_id)) : e.target.value)}
+        onChange={e => setLabId(e.target.value === NEW_LAB ? newLabId(course.id, labs.map(l => l.lab_id)) : e.target.value)}
       >
         {labs.map(l => <option key={l.lab_id} value={l.lab_id}>{l.title}</option>)}
         {!listed && <option value={labId}>New lab (not generated)</option>}

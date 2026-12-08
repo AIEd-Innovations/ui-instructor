@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAB_ID, getLabId, nextLabId, setLabId } from './labSelection';
+import { DEFAULT_LAB_ID, getLabId, newLabId, setLabId } from './labSelection';
 import { setCourse } from './course';
 
-describe('nextLabId', () => {
-  it('starts with the course id and skips labs that exist', () => {
-    expect(nextLabId('pkalathas_01_csc2050_01', [])).toBe('pkalathas_01_csc2050_01_lab_01');
-    expect(nextLabId('c', ['c_lab_01', 'lab4', 'c_lab_03'])).toBe('c_lab_02');
+describe('newLabId', () => {
+  it('starts with the course id and ends in a random number', () => {
+    expect(newLabId('pkalathas_4821_csc2050_0937', [])).toMatch(/^pkalathas_4821_csc2050_0937_lab_\d{4}$/);
+  });
+
+  it('keeps the same id until that lab exists, so uploads made for it are not lost', () => {
+    const draft = newLabId('c', []);
+    expect(newLabId('c', ['lab4'])).toBe(draft);
+    expect(newLabId('c', [draft])).not.toBe(draft);
   });
 });
 
