@@ -6,10 +6,10 @@
 
 import { authHeaders } from '../auth/auth';
 import { getCourseId, withCourse } from '../state/course';
+import { getLabId } from '../state/labSelection';
 import { curriculumLlmHeaders } from './llmKey';
 
 const BASE: string = import.meta.env.VITE_CURRICULUM_URL ?? '';
-export const LAB_ID: string = import.meta.env.VITE_LAB_ID ?? 'lab4';
 export const INSTRUCTOR_ID: string = import.meta.env.VITE_INSTRUCTOR_ID ?? 'instructor_1';
 
 export const isConfigured = (): boolean => BASE !== '';
@@ -243,15 +243,33 @@ export function deleteAgentFile(agent: CurriculumAgent): Promise<AgentFileRespon
   return request<AgentFileResponse>(`/agent-configs/${agent}`, { method: 'DELETE' });
 }
 
+// ── A course's labs ──────────────────────────────────────────────────────────
+
+export interface LabSummary {
+  lab_id: string;
+  title: string;
+  approval_status: string;
+}
+
+/** Newest first. */
+export async function listLabs(courseId: string): Promise<LabSummary[]> {
+  return (await request<{ labs: LabSummary[] }>(`/courses/${encodeURIComponent(courseId)}/labs`)).labs;
+}
+
+/** The string students enter in the student site to open this lab. */
+export function getLabKey(labId: string = getLabId()): Promise<{ key: string }> {
+  return request<{ key: string }>(`/curriculum/${labId}/key`);
+}
+
 // ── Lab material ─────────────────────────────────────────────────────────────
 
-export function getLab(labId: string = LAB_ID): Promise<LabMaterial> {
+export function getLab(labId: string = getLabId()): Promise<LabMaterial> {
   return request<LabMaterial>(`/curriculum/${labId}`);
 }
 
 export function generateLab(
   params: GenerateParams,
-  labId: string = LAB_ID,
+  labId: string = getLabId(),
 ): Promise<LabMaterial> {
   return request<LabMaterial>(
     '/curriculum/generate',
@@ -268,7 +286,7 @@ export function generateLab(
 /** Start a lab step by step: the agent writes only the spec, then waits for approval. */
 export function generateSpec(
   params: GenerateParams,
-  labId: string = LAB_ID,
+  labId: string = getLabId(),
 ): Promise<LabMaterial> {
   return request<LabMaterial>(
     '/curriculum/generate-spec',
@@ -289,7 +307,7 @@ export function generateSpec(
 export function generateStep(
   step: Step,
   feedback?: string,
-  labId: string = LAB_ID,
+  labId: string = getLabId(),
 ): Promise<LabMaterial> {
   return request<LabMaterial>(
     `/curriculum/${labId}/steps/${step}/generate`,
@@ -298,7 +316,7 @@ export function generateStep(
   );
 }
 
-export function approveStep(step: Step, notes = '', labId: string = LAB_ID): Promise<LabMaterial> {
+export function approveStep(step: Step, notes = '', labId: string = getLabId()): Promise<LabMaterial> {
   return request<LabMaterial>(
     `/curriculum/${labId}/steps/${step}/approve`,
     json({ approved_by: INSTRUCTOR_ID, notes }),
@@ -313,7 +331,7 @@ export function stepStatus(lab: LabMaterial, step: Step): ApprovalStatus {
   return lab[`${step}_status`] ?? (lab.approval_status === 'approved' ? 'approved' : 'pending');
 }
 
-export function approveLab(notes = '', labId: string = LAB_ID): Promise<LabMaterial> {
+export function approveLab(notes = '', labId: string = getLabId()): Promise<LabMaterial> {
   return request<LabMaterial>(
     `/curriculum/${labId}/approve`,
     json({ approved_by: INSTRUCTOR_ID, notes }),
@@ -323,7 +341,7 @@ export function approveLab(notes = '', labId: string = LAB_ID): Promise<LabMater
 /** Records the feedback and regenerates quiz + rubric. The spec is preserved. */
 export function requestChanges(
   feedback: string,
-  labId: string = LAB_ID,
+  labId: string = getLabId(),
 ): Promise<LabMaterial> {
   return request<LabMaterial>(
     `/curriculum/${labId}/request-changes`,
@@ -334,7 +352,7 @@ export function requestChanges(
 
 // ── Files ────────────────────────────────────────────────────────────────────
 
-export function listFiles(labId: string = LAB_ID): Promise<LabFileList> {
+export function listFiles(labId: string = getLabId()): Promise<LabFileList> {
   return request<LabFileList>(`/curriculum/${labId}/files`);
 }
 
@@ -347,7 +365,7 @@ export interface UploadAck {
 
 export function uploadMaterial(
   files: File[],
-  labId: string = LAB_ID,
+  labId: string = getLabId(),
 ): Promise<UploadAck> {
   const form = new FormData();
   for (const file of files) form.append('files', file);
@@ -359,7 +377,7 @@ export function uploadMaterial(
 
 export function uploadInstructions(
   instructions: string,
-  labId: string = LAB_ID,
+  labId: string = getLabId(),
 ): Promise<UploadAck> {
   return request<UploadAck>(
     `/curriculum/${labId}/upload-instructions`,
@@ -373,7 +391,7 @@ export interface DeleteFileAck {
   message: string;
 }
 
-export function deleteFile(fileId: string, labId: string = LAB_ID): Promise<DeleteFileAck> {
+export function deleteFile(fileId: string, labId: string = getLabId()): Promise<DeleteFileAck> {
   return request<DeleteFileAck>(`/curriculum/${labId}/files/${fileId}`, {
     method: 'DELETE',
   });
@@ -388,7 +406,7 @@ export interface TypoIssue {
 }
 
 /** Proofreads the spec, quiz and rubric. Does not change the lab. */
-export function checkTypos(labId: string = LAB_ID): Promise<{ issues_found: number; issues: TypoIssue[] }> {
+export function checkTypos(labId: string = getLabId()): Promise<{ issues_found: number; issues: TypoIssue[] }> {
   return request(`/curriculum/${labId}/check-typos`, { method: 'POST' }, true);
 }
 
@@ -398,7 +416,7 @@ export function checkTypos(labId: string = LAB_ID): Promise<{ issues_found: numb
  * Download a PDF. A plain link cannot carry the sign-in token, so the request is made here and
  * the file is handed to the browser.
  */
-export async function downloadExport(kind: 'lab' | 'quiz' | 'rubric', labId: string = LAB_ID): Promise<void> {
+export async function downloadExport(kind: 'lab' | 'quiz' | 'rubric', labId: string = getLabId()): Promise<void> {
   if (!BASE) throw new AgentError('VITE_CURRICULUM_URL is not set.', 'NOT_CONFIGURED', 0);
   let res: Response;
   try {

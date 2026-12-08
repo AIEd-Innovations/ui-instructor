@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ASSIGNMENT_ID, getAssessmentAgentConfig, getResults, importLabAsAssignment, regradeResult, reviewResult, saveAssessmentAgentConfig, submitForGrading } from './assessment';
+import { getAssignmentId, getAssessmentAgentConfig, getResults, importLabAsAssignment, regradeResult, reviewResult, saveAssessmentAgentConfig, submitForGrading } from './assessment';
 import type { AssessmentResult } from './assessment';
-import { LAB_ID } from './curriculum';
+import { DEFAULT_LAB_ID } from '../state/labSelection';
 import { clearLlmKey, setLlmSettings } from './llmKey';
 
 function record(studentId: string, score: number): AssessmentResult {
@@ -38,9 +38,9 @@ afterEach(() => {
   clearLlmKey();
 });
 
-describe('ASSIGNMENT_ID', () => {
+describe('getAssignmentId', () => {
   it('is the lab by default, since Send to Assessment Agent imports a lab under its own ID', () => {
-    expect(ASSIGNMENT_ID).toBe(LAB_ID);
+    expect(getAssignmentId()).toBe(DEFAULT_LAB_ID);
   });
 });
 
@@ -50,7 +50,7 @@ describe('getResults', () => {
 
     const results = await getResults();
 
-    expect(lastCall()[0]).toContain(`/results?assignment_id=${ASSIGNMENT_ID}&latest=true`);
+    expect(lastCall()[0]).toContain(`/results?assignment_id=${getAssignmentId()}&latest=true`);
     expect(results.map(r => r.score)).toEqual([90, 39]);
   });
 
@@ -120,7 +120,7 @@ describe('assessment agent configuration', () => {
     stubFetch(async () => Response.json(agentConfig));
     await saveAssessmentAgentConfig(agentConfig);
     const [url, init] = lastCall();
-    expect(url).toContain(`/assignments/${ASSIGNMENT_ID}/agent-config`);
+    expect(url).toContain(`/assignments/${getAssignmentId()}/agent-config`);
     expect(init.method).toBe('PUT');
     expect(init.body).toBe(JSON.stringify(agentConfig));
   });
@@ -177,7 +177,7 @@ describe('submitForGrading', () => {
     expect(init.method).toBe('POST');
     const form = init.body as FormData;
     expect(form.get('student_id')).toBe('alex_morgan');
-    expect(form.get('assignment_id')).toBe(ASSIGNMENT_ID);
+    expect(form.get('assignment_id')).toBe(getAssignmentId());
     expect(form.getAll('files')).toHaveLength(2);
     expect(init.headers).toEqual({ 'X-LLM-API-Key': 'sk-test', 'X-LLM-Model': expect.any(String) });
   });

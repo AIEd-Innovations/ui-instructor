@@ -22,6 +22,8 @@ import { signOut } from './auth/auth';
 import type { SignedInUser } from './auth/auth';
 import { formatSize, formatWhen, isConfigured } from './api/curriculum';
 import CoursePicker from './components/CoursePicker';
+import LabPicker from './components/LabPicker';
+import { useLabId } from './state/useLabId';
 import { useCourse } from './state/useCourse';
 
 type Tab = 'tasks' | 'quiz' | 'activity' | 'grades' | 'stats' | 'agents';
@@ -137,6 +139,7 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
         <div className="body">
           <aside className={`left-panel${sidebarOpen ? '' : ' left-panel--collapsed'}`}>
             <CoursePicker />
+            <LabPicker />
 
             <div className="panel-section-label">Lab Material</div>
 
@@ -207,6 +210,7 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
 export default function App() {
   const [user, setUser] = useState<SignedInUser | null>(null);
   const course = useCourse();
+  const labId = useLabId();
 
   if (!user) {
     return <LoginPage onLogin={setUser} />;
@@ -220,8 +224,8 @@ export default function App() {
   }
 
   return (
-    // Keyed by course: choosing another one starts the dashboard over with that course's lab.
-    <LabProvider key={course.id}>
+    // Keyed by course and lab: choosing another one starts the dashboard over with that lab.
+    <LabProvider key={`${course.id} ${labId}`}>
       <Dashboard user={user} onSignOut={handleSignOut} />
     </LabProvider>
   );
