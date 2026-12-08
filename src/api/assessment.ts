@@ -6,12 +6,16 @@
 
 import { authHeaders } from '../auth/auth';
 import { getCourseId, withCourse } from '../state/course';
-import { LAB_ID } from './curriculum';
+import { DEFAULT_LAB_ID, getLabId } from '../state/labSelection';
 import { assessmentLlmHeaders, assessmentModelHeaders } from './llmKey';
 
 const BASE = import.meta.env.VITE_ASSESSMENT_URL ?? '';
 // "Send to Assessment Agent" imports a lab under its own ID, so the lab's assignment is the default.
-export const ASSIGNMENT_ID: string = import.meta.env.VITE_ASSIGNMENT_ID || LAB_ID;
+// VITE_ASSIGNMENT_ID renames only the default lab's assignment; every other lab uses its own ID.
+export function getAssignmentId(): string {
+  const labId = getLabId();
+  return (labId === DEFAULT_LAB_ID && import.meta.env.VITE_ASSIGNMENT_ID) || labId;
+}
 export const assessmentConfigured = BASE !== '';
 
 const TIMEOUT_MS = 20_000;
@@ -105,7 +109,7 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = TIME
 
 /** Each student's current grade for the configured assignment: the newest result, including regrades. */
 export function getResults(): Promise<AssessmentResult[]> {
-  return request(`/results?assignment_id=${encodeURIComponent(ASSIGNMENT_ID)}&latest=true`);
+  return request(`/results?assignment_id=${encodeURIComponent(getAssignmentId())}&latest=true`);
 }
 
 /**
@@ -126,11 +130,11 @@ export function regradeResult(submissionId: string, instructions: string): Promi
 }
 
 export function getAssessmentAgentConfig(): Promise<AssessmentAgentConfigPayload> {
-  return request(`/assignments/${encodeURIComponent(ASSIGNMENT_ID)}/agent-config`);
+  return request(`/assignments/${encodeURIComponent(getAssignmentId())}/agent-config`);
 }
 
 export function saveAssessmentAgentConfig(config: AssessmentAgentConfigPayload): Promise<AssessmentAgentConfigPayload> {
-  return request(`/assignments/${encodeURIComponent(ASSIGNMENT_ID)}/agent-config`, {
+  return request(`/assignments/${encodeURIComponent(getAssignmentId())}/agent-config`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(config),
@@ -175,7 +179,7 @@ export function submitForGrading(studentId: string, files: File[]): Promise<Asse
   const form = new FormData();
   form.append('course_id', getCourseId());
   form.append('student_id', studentId);
-  form.append('assignment_id', ASSIGNMENT_ID);
+  form.append('assignment_id', getAssignmentId());
   for (const file of files) form.append('files', file);
   // No Content-Type: the browser sets the multipart boundary.
   return request('/submit', { method: 'POST', headers: assessmentLlmHeaders(), body: form }, GRADING_TIMEOUT_MS);
@@ -198,14 +202,14 @@ export interface GradeBatch {
 
 /** What students handed in for the assignment that nobody has graded yet. */
 export function getPendingSubmissions(): Promise<PendingSubmission[]> {
-  return request(`/submissions?assignment_id=${encodeURIComponent(ASSIGNMENT_ID)}&graded=false`);
+  return request(`/submissions?assignment_id=${encodeURIComponent(getAssignmentId())}&graded=false`);
 }
 
 function gradeBatch(skip: string[]): Promise<GradeBatch> {
   const skipped = skip.map(id => `&skip=${encodeURIComponent(id)}`).join('');
   // A batch is several model calls in a row.
   return request(
-    `/grade-pending?assignment_id=${encodeURIComponent(ASSIGNMENT_ID)}&limit=3${skipped}`,
+    `/grade-pending?assignment_id=${encodeURIComponent(getAssignmentId())}&limit=3${skipped}`,
     { method: 'POST', headers: assessmentLlmHeaders() },
     3 * GRADING_TIMEOUT_MS,
   );

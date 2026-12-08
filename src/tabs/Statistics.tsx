@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 
-import { ASSIGNMENT_ID, assessmentConfigured, getPendingSubmissions, getResults } from '../api/assessment';
+import { getAssignmentId, assessmentConfigured, getPendingSubmissions, getResults } from '../api/assessment';
 import { classStats } from './classStats';
 import { SAMPLE_ROWS, compareRows, rowFromResult } from './submissionRows';
 import type { SubmissionRow, SubmissionStatus } from './submissionRows';
+import { useLab } from '../state/labStore';
 
 // Deactivated until the student agent records tutoring activity: these were sample numbers with
 // no data source. The "AI Assistance" list and the Prompts and Hints columns used them.
@@ -22,6 +23,7 @@ function statusColor(status: SubmissionStatus) {
 }
 
 export default function Statistics() {
+  const { lab } = useLab();
   // null until the agent has answered; only used when the agent is configured.
   const [liveRows, setLiveRows] = useState<SubmissionRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -57,10 +59,10 @@ export default function Statistics() {
     <div className="content-card">
       <div className="content-header">
         <div className="content-title">
-          <h2>Lab 4 Statistics</h2>
+          <h2>{lab ? `${lab.title} — ` : ''}Statistics</h2>
           <p>
             {!assessmentConfigured && 'Demo mode: the assessment agent is not configured, so these are sample students.'}
-            {assessmentConfigured && !loadError && (data ? `Each student's current grade for ${ASSIGNMENT_ID}` : 'Loading results…')}
+            {assessmentConfigured && !loadError && (data ? `Each student's current grade for ${getAssignmentId()}` : 'Loading results…')}
             {loadError && 'Results unavailable'}
           </p>
         </div>

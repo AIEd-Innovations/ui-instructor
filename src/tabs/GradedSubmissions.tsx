@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useState } from 'react';
 import './GradedSubmissions.css';
-import { ASSIGNMENT_ID, assessmentConfigured, getPendingSubmissions, getResults, gradeAllPending, regradeResult, reviewResult, submitForGrading } from '../api/assessment';
+import { getAssignmentId, assessmentConfigured, getPendingSubmissions, getResults, gradeAllPending, regradeResult, reviewResult, submitForGrading } from '../api/assessment';
 import type { AssessmentResult } from '../api/assessment';
 import { useLlmSettings } from '../state/useLlmSettings';
 import { downloadText, gradesCsv, safeFileName, studentReport } from './exportRows';
 import { SAMPLE_ROWS, compareRows, rowFromResult } from './submissionRows';
 import type { SortKey, SubmissionRow, SubmissionStatus } from './submissionRows';
+import { useLab } from '../state/labStore';
 
 function statusBadge(status: SubmissionStatus) {
   if (status === 'Graded') return <span className="badge badge-graded">Graded</span>;
@@ -118,7 +119,7 @@ function GradeForm({ onGraded, onClose }: GradeFormProps) {
 
   return (
     <div className="regrade-form" style={{ marginBottom: 16 }}>
-      <div className="preview-label">Grade a submission — {ASSIGNMENT_ID}</div>
+      <div className="preview-label">Grade a submission — {getAssignmentId()}</div>
       <p className="regrade-help">
         Grades one student's files against this assignment's rubric. Plain text only (code, reports, notes);
         PDFs and Word files are not accepted. Grading takes a few seconds to a minute.
@@ -232,6 +233,7 @@ function ReviewForm({ submissionId, maxScore, initialScore, initialNotes, onRevi
 }
 
 export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent: (name: string) => void }) {
+  const { lab } = useLab();
   const [sortKey, setSortKey] = useState<SortKey>('lastName');
   const [descending, setDescending] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -310,7 +312,7 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
     <div className="content-card">
       <div className="content-header">
         <div className="content-title">
-          <h2>Student Submissions — Lab 4</h2>
+          <h2>Student Submissions{lab ? ` — ${lab.title}` : ''}</h2>
           <p>
             {loadError
               ? 'Results unavailable'
@@ -321,7 +323,7 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
           <button
             className="btn-outline"
             disabled={rows.length === 0}
-            onClick={() => downloadText(`${safeFileName(ASSIGNMENT_ID)}-grades.csv`, gradesCsv(rows), 'text/csv')}
+            onClick={() => downloadText(`${safeFileName(getAssignmentId())}-grades.csv`, gradesCsv(rows), 'text/csv')}
           >
             Download All (CSV)
           </button>
@@ -359,7 +361,7 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
         {loading && 'loading results…'}
         {!loading && !assessmentConfigured && 'demo mode: the assessment agent is not configured, so these are sample students.'}
         {!loading && assessmentConfigured && loadError && `${loadError} No results can be shown until it is reachable.`}
-        {!loading && assessmentConfigured && !loadError && `connected · ${ASSIGNMENT_ID}`}
+        {!loading && assessmentConfigured && !loadError && `connected · ${getAssignmentId()}`}
       </div>
 
       <div className="submissions-toolbar">
@@ -391,7 +393,7 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
           </thead>
           <tbody>
             {!loading && !loadError && rows.length === 0 && (
-              <tr><td colSpan={5} className="submissions-empty">No graded submissions yet for {ASSIGNMENT_ID}.</td></tr>
+              <tr><td colSpan={5} className="submissions-empty">No graded submissions yet for {getAssignmentId()}.</td></tr>
             )}
             {rows.map(row => {
               const isOpen = expanded === row.id;
@@ -425,8 +427,8 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
                         onClick={e => {
                           e.stopPropagation();
                           downloadText(
-                            `${safeFileName(row.name)}-${safeFileName(ASSIGNMENT_ID)}.md`,
-                            studentReport(row, ASSIGNMENT_ID),
+                            `${safeFileName(row.name)}-${safeFileName(getAssignmentId())}.md`,
+                            studentReport(row, getAssignmentId()),
                             'text/markdown',
                           );
                         }}
