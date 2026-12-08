@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ASSIGNMENT_ID, assessmentConfigured, importLabAsAssignment } from '../api/assessment';
 import { LAB_ID, downloadExport, stepStatus } from '../api/curriculum';
 import { LLM_MODELS, getLlmSettings, hasLlmKey } from '../api/llmKey';
-import { ApprovalPill, CritiqueNotice, ErrorState, LoadingState, Notice, RefineBar, TypoCheck } from '../components/labBits';
+import { ApprovalPill, CritiqueNotice, ErrorState, LoadingState, Notice, RefineBar } from '../components/labBits';
 import { useLab } from '../state/labStore';
 
 const TYPE_LABEL: Record<string, string> = {
@@ -110,7 +110,7 @@ export default function LabQuizPreview() {
 
       <hr className="content-divider" />
 
-      <TypoCheck />
+      {/* Check typos is off until the material reviewer agent replaces it. <TypoCheck /> */}
 
       {actionError && <Notice kind="error">{actionError}</Notice>}
       <CritiqueNotice step="quiz" />
