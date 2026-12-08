@@ -59,9 +59,9 @@ export default function GenerateLabModal({
   return (
     <Modal title="Generate Lab Material" onClose={working ? () => {} : onClose} width={560}>
       <p className="modal-subtitle">
-        The agent writes the lab spec from these and waits for your approval. Then it writes
-        the quiz, and then the rubric, each after you approve the step before. Any material
-        you uploaded is used as context.
+        The agent writes the lab spec from these. Generate the rubric from it and approve the
+        two together, then the quiz is written from the approved spec. Any material you
+        uploaded is used as context.
       </p>
 
       {replacesExisting && (

@@ -43,6 +43,9 @@ export default function MaterialPreview() {
   }
 
   const specStatus = stepStatus(lab, 'spec');
+  const rubricStatus = stepStatus(lab, 'rubric');
+  const hasRubric = lab.rubric.criteria.length > 0;
+  const tasksApproved = specStatus === 'approved' && rubricStatus === 'approved';
 
   async function exportPdf(kind: 'lab' | 'quiz' | 'rubric') {
     setActionError(null);
@@ -53,13 +56,18 @@ export default function MaterialPreview() {
     }
   }
 
-  async function onApprove() {
+  async function act(action: () => Promise<void>) {
     setActionError(null);
     try {
-      await approveStep('spec');
+      await action();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
     }
+  }
+
+  async function approveTasks() {
+    if (specStatus !== 'approved') await approveStep('spec');
+    if (rubricStatus !== 'approved') await approveStep('rubric');
   }
 
   return (
@@ -70,7 +78,8 @@ export default function MaterialPreview() {
             <h2>{lab.title}</h2>
             <p>
               {lab.learning_objectives.length} objectives · {lab.estimated_duration_min} min ·
-              version {lab.version} · Spec <ApprovalPill status={specStatus} />
+              version {lab.version} · Spec <ApprovalPill status={specStatus} /> · Rubric{' '}
+              <ApprovalPill status={hasRubric ? rubricStatus : 'pending'} />
             </p>
           </div>
           <div className="content-actions">
@@ -83,10 +92,11 @@ export default function MaterialPreview() {
             <div className="content-actions-divider" />
             <button
               className="btn-approve"
-              onClick={() => void onApprove()}
-              disabled={busy || specStatus === 'approved'}
+              onClick={() => void act(approveTasks)}
+              disabled={busy || !hasRubric || tasksApproved}
+              title={hasRubric ? undefined : 'Generate the rubric first'}
             >
-              {specStatus === 'approved' ? 'Spec approved' : 'Approve spec'}
+              {tasksApproved ? 'Lab tasks approved' : 'Approve lab tasks'}
             </button>
           </div>
         </div>
@@ -98,8 +108,8 @@ export default function MaterialPreview() {
         {actionError && <Notice kind="error">{actionError}</Notice>}
         <CritiqueNotice step="spec" />
 
-        {specStatus === 'approved' && lab.approval_status !== 'approved' && (
-          <Notice kind="info">Spec approved. Next: generate the quiz in the Lab Quiz tab.</Notice>
+        {tasksApproved && lab.approval_status !== 'approved' && (
+          <Notice kind="info">Spec and rubric approved. Next: generate the quiz in the Lab Quiz tab.</Notice>
         )}
 
         {lab.approval_status === 'approved' && lab.approved_by && (
@@ -130,10 +140,52 @@ export default function MaterialPreview() {
 
         <RefineBar
           placeholder='e.g. "Add a section on recursion" or "Make the setup shorter"'
-          hint="Feedback rewrites the spec. Once you change it, the quiz and rubric have to be approved again."
+          hint="Feedback rewrites the spec. Once you change it, the rubric and quiz have to be approved again."
           disabled={busy}
           onSend={feedback => generateStep('spec', feedback)}
         />
+
+        <h3 className="section-heading">
+          Rubric {hasRubric && <ApprovalPill status={rubricStatus} />}
+        </h3>
+        <CritiqueNotice step="rubric" />
+        {!hasRubric && (
+          <div className="empty-state">
+            <p>The rubric grades the lab, so it is written from the spec. Generate it, then approve both together.</p>
+            <button className="btn-primary" disabled={busy} onClick={() => void act(() => generateStep('rubric'))}>
+              {busy ? 'Generating…' : 'Generate rubric'}
+            </button>
+          </div>
+        )}
+        {hasRubric && (
+          <>
+            <p className="source-note">
+              Code {Math.round(lab.rubric.code_weight * 100)}% · Report{' '}
+              {Math.round(lab.rubric.report_weight * 100)}% · Manual{' '}
+              {Math.round(lab.rubric.manual_weight * 100)}%
+            </p>
+            <ul className="objective-list">
+              {lab.rubric.criteria.map(criterion => (
+                <li key={criterion.name}>
+                  <strong>{criterion.name}</strong> ({Math.round(criterion.weight * 100)}%) —{' '}
+                  {criterion.description}
+                </li>
+              ))}
+            </ul>
+            <button className="btn-outline" onClick={() => void exportPdf('rubric')}>
+              Export rubric PDF
+            </button>{' '}
+            <button className="btn-outline" disabled={busy} onClick={() => void act(() => generateStep('rubric'))}>
+              {busy ? 'Generating…' : 'Rewrite from the current spec'}
+            </button>
+            <RefineBar
+              placeholder='e.g. "Weight correctness higher" or "Add a criterion for testing"'
+              hint="Rewrites the rubric with your feedback."
+              disabled={busy}
+              onSend={feedback => generateStep('rubric', feedback)}
+            />
+          </>
+        )}
       </div>
       {generateModal}
     </>

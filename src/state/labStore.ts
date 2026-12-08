@@ -18,7 +18,7 @@ export interface LabState {
   busy: boolean;
 
   refresh: () => Promise<void>;
-  /** Writes the spec only; the quiz and rubric follow, one approval at a time. */
+  /** Writes the spec only; the rubric is approved with it, then the quiz follows. */
   generate: (params: GenerateParams) => Promise<void>;
   /** Generate or regenerate one step; `feedback` is the instructor's change request. */
   generateStep: (step: Step, feedback?: string) => Promise<void>;

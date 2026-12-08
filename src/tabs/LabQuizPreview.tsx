@@ -36,9 +36,7 @@ export default function LabQuizPreview() {
 
   const specStatus = stepStatus(lab, 'spec');
   const quizStatus = stepStatus(lab, 'quiz');
-  const rubricStatus = stepStatus(lab, 'rubric');
   const hasQuiz = lab.quiz.length > 0;
-  const hasRubric = lab.rubric.criteria.length > 0;
 
   async function act(action: () => Promise<void>) {
     setActionError(null);
@@ -116,6 +114,10 @@ export default function LabQuizPreview() {
       <CritiqueNotice step="quiz" />
       {imported && <Notice kind="info">{imported}</Notice>}
 
+      {quizStatus === 'approved' && lab.approval_status !== 'approved' && (
+        <Notice kind="info">Quiz approved. Approve the lab tasks and rubric in the Lab Tasks tab to finish the lab.</Notice>
+      )}
+
       {lab.approval_status === 'approved' && assessmentConfigured && (
         <Notice kind="info">
           The lab is fully approved. Send it to the Assessment Agent so it can grade submissions against this rubric.{' '}
@@ -155,63 +157,12 @@ export default function LabQuizPreview() {
       ))}
 
       {hasQuiz && (
-        <>
-          <RefineBar
-            placeholder='e.g. "Make Q3 harder" or "Add a question about cycle detection"'
-            hint="Rewrites the quiz with your feedback and bumps the version. The rubric has to be approved again afterwards."
-            disabled={busy}
-            onSend={feedback => generateStep('quiz', feedback)}
-          />
-
-          <h3 className="section-heading">
-            Rubric {hasRubric && <ApprovalPill status={rubricStatus} />}
-          </h3>
-          {quizStatus !== 'approved' && (
-            <Notice kind="info">Approve the quiz to unlock the rubric.</Notice>
-          )}
-          <CritiqueNotice step="rubric" />
-          {quizStatus === 'approved' && !hasRubric && (
-            <div className="empty-state">
-              <p>The quiz is approved. Generate the rubric from it.</p>
-              <button className="btn-primary" disabled={busy} onClick={() => void act(() => generateStep('rubric'))}>
-                {busy ? 'Generating…' : 'Generate rubric'}
-              </button>
-            </div>
-          )}
-          {hasRubric && (
-            <>
-              <p className="source-note">
-                Code {Math.round(lab.rubric.code_weight * 100)}% · Report{' '}
-                {Math.round(lab.rubric.report_weight * 100)}% · Manual{' '}
-                {Math.round(lab.rubric.manual_weight * 100)}%
-              </p>
-              <ul className="objective-list">
-                {lab.rubric.criteria.map(criterion => (
-                  <li key={criterion.name}>
-                    <strong>{criterion.name}</strong> ({Math.round(criterion.weight * 100)}%) —{' '}
-                    {criterion.description}
-                  </li>
-                ))}
-              </ul>
-              <button className="btn-outline" onClick={() => void act(() => downloadExport('rubric'))}>
-                Export rubric PDF
-              </button>{' '}
-              <button
-                className="btn-approve"
-                onClick={() => void act(() => approveStep('rubric'))}
-                disabled={busy || rubricStatus === 'approved'}
-              >
-                {rubricStatus === 'approved' ? 'Rubric approved' : 'Approve rubric'}
-              </button>
-              <RefineBar
-                placeholder='e.g. "Weight correctness higher" or "Add a criterion for testing"'
-                hint="Rewrites the rubric with your feedback."
-                disabled={busy}
-                onSend={feedback => generateStep('rubric', feedback)}
-              />
-            </>
-          )}
-        </>
+        <RefineBar
+          placeholder='e.g. "Make Q3 harder" or "Add a question about cycle detection"'
+          hint="Rewrites the quiz with your feedback and bumps the version."
+          disabled={busy}
+          onSend={feedback => generateStep('quiz', feedback)}
+        />
       )}
 
       {lab.feedback_history.length > 0 && (
