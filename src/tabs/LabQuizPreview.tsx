@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { getAssignmentId, assessmentConfigured, importLabAsAssignment } from '../api/assessment';
+import { assessmentConfigured, importLabAsAssignment } from '../api/assessment';
 import { downloadExport, stepStatus } from '../api/curriculum';
 import { getLabId } from '../state/labSelection';
 import { LLM_MODELS, getLlmSettings, hasLlmKey } from '../api/llmKey';
@@ -59,9 +59,7 @@ export default function LabQuizPreview() {
         `Sent to the Assessment Agent as ${ack.imported.join(' and ')}` +
           `${ack.material ? ', with the uploaded material' : ''}. ` +
           (model ? `It will be graded with ${model.name}. ` : '') +
-          (ack.imported[0] === getAssignmentId()
-            ? 'Grade its submissions in the Student Submissions tab.'
-            : `To see its grades, set VITE_ASSIGNMENT_ID to ${ack.imported[0]}.`),
+          'Grade its submissions in the Student Submissions tab.',
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
