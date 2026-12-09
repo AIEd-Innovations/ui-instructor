@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getLabKey, isConfigured, listLabs } from '../api/curriculum';
 import type { LabSummary } from '../api/curriculum';
-import { chosenLabId, newLabId, setLabId } from '../state/labSelection';
+import { labToOpen, newLabId, setLabId } from '../state/labSelection';
 import { useLab } from '../state/labStore';
 import { useCourse } from '../state/useCourse';
 import { useLabId } from '../state/useLabId';
@@ -28,8 +28,8 @@ export default function LabPicker() {
       .then(found => {
         if (cancelled) return;
         setLabs(found);
-        // First visit to this course: open its newest lab, or start its first one.
-        if (!chosenLabId(course.id)) setLabId(found[0]?.lab_id ?? newLabId(course.id, []), course.id);
+        // The remembered lab if the course still has it, else its newest, else a new one.
+        setLabId(labToOpen(course.id, found.map(l => l.lab_id)), course.id);
       })
       .catch(() => { if (!cancelled) setLabs(null); });
     return () => { cancelled = true; };

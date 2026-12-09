@@ -6,16 +6,12 @@
 
 import { authHeaders } from '../auth/auth';
 import { getCourseId, withCourse } from '../state/course';
-import { DEFAULT_LAB_ID, getLabId } from '../state/labSelection';
+import { getLabId } from '../state/labSelection';
 import { assessmentLlmHeaders, assessmentModelHeaders } from './llmKey';
 
 const BASE = import.meta.env.VITE_ASSESSMENT_URL ?? '';
-// "Send to Assessment Agent" imports a lab under its own ID, so the lab's assignment is the default.
-// VITE_ASSIGNMENT_ID renames only the default lab's assignment; every other lab uses its own ID.
-export function getAssignmentId(): string {
-  const labId = getLabId();
-  return (labId === DEFAULT_LAB_ID && import.meta.env.VITE_ASSIGNMENT_ID) || labId;
-}
+// "Send to Assessment Agent" imports a lab under its own ID, so a lab's assignment ID is its lab ID.
+export const getAssignmentId = (): string => getLabId();
 export const assessmentConfigured = BASE !== '';
 
 const TIMEOUT_MS = 20_000;

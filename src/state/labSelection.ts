@@ -1,11 +1,13 @@
 // The lab the instructor is working on, remembered per course for the browser session.
 //
 // A new lab's id starts with its course's id (`<course>_lab_5502`), so the ids say what belongs
-// to what. The number is random, so one lab's id does not give away another's. A course with no choice yet uses VITE_LAB_ID, or lab4, which older labs were saved as.
+// to what. The number is random, so one lab's id does not give away another's. Until the course's
+// labs have been listed (or with no Curriculum Designer at all) the dashboard shows `lab4`, the id
+// every lab had before a course could hold several.
 
 import { getCourseId } from './course';
 
-export const DEFAULT_LAB_ID: string = import.meta.env.VITE_LAB_ID ?? 'lab4';
+export const DEFAULT_LAB_ID = 'lab4';
 
 const STORAGE_KEY = 'labs';
 // A new lab's id is kept until the lab is generated, even after the tab is closed: material
@@ -44,6 +46,16 @@ export function setLabId(labId: string, courseId: string = getCourseId()): void 
     /* the choice just will not be remembered */
   }
   listeners.forEach(listener => listener());
+}
+
+/**
+ * The lab to open for a course whose labs are `listed` (newest first): the remembered one if the
+ * course still has it, or is the lab being started; otherwise the newest; otherwise a new one.
+ */
+export function labToOpen(courseId: string, listed: readonly string[]): string {
+  const remembered = chosenLabId(courseId);
+  if (remembered && (listed.includes(remembered) || remembered === drafts[courseId])) return remembered;
+  return listed[0] ?? newLabId(courseId, listed);
 }
 
 /** The id for a course's next lab: the one already started, or a new `<course>_lab_NNNN`. */

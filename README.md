@@ -39,8 +39,9 @@ Vite only exposes variables that start with `VITE_`, and they end up in the brow
 | Variable | Default | Purpose |
 |---|---|---|
 | `VITE_CURRICULUM_URL` | none (the UI shows a "not configured" banner) | where the Curriculum Designer is running |
-| `VITE_LAB_ID` | `lab4` | the lab shown for a course that has none of its own yet. New labs are `<course id>_lab_NNNN` with a random number, picked in the sidebar, which also shows the key students use to open one |
 | `VITE_COURSE_ID`, `VITE_INSTRUCTOR_ID` | `csc580`, `instructor_1` | sent to the agent when generating and approving |
+
+The lab is not a setting: pick it in the sidebar under the course, or choose **+ New lab…**. New labs are `<course id>_lab_NNNN` with a random number, and the sidebar shows the key students use to open one. Labs saved before a course could hold several are `lab4`, and still appear under their titles.
 
 ## Signing in
 
