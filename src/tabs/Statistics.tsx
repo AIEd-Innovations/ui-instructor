@@ -62,7 +62,7 @@ export default function Statistics() {
           <h2>{lab ? `${lab.title} — ` : ''}Statistics</h2>
           <p>
             {!assessmentConfigured && 'Demo mode: the assessment agent is not configured, so these are sample students.'}
-            {assessmentConfigured && !loadError && (data ? `Each student's current grade for ${getAssignmentId()}` : 'Loading results…')}
+            {assessmentConfigured && !loadError && (data ? `Each student's current grade for ${lab?.title || getAssignmentId()}` : 'Loading results…')}
             {loadError && 'Results unavailable'}
           </p>
         </div>

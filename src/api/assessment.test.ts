@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getAssignmentId, getAssessmentAgentConfig, getResults, importLabAsAssignment, regradeResult, reviewResult, saveAssessmentAgentConfig, submitForGrading } from './assessment';
 import type { AssessmentResult } from './assessment';
-import { DEFAULT_LAB_ID } from '../state/labSelection';
+import { DEFAULT_LAB_ID, setLabId } from '../state/labSelection';
 import { clearLlmKey, setLlmSettings } from './llmKey';
 
 function record(studentId: string, score: number): AssessmentResult {
@@ -39,8 +39,11 @@ afterEach(() => {
 });
 
 describe('getAssignmentId', () => {
-  it('is the lab by default, since Send to Assessment Agent imports a lab under its own ID', () => {
+  it('is the chosen lab, since Send to Assessment Agent imports a lab under its own ID', () => {
     expect(getAssignmentId()).toBe(DEFAULT_LAB_ID);
+    setLabId('csc580_lab_0042');
+    expect(getAssignmentId()).toBe('csc580_lab_0042');
+    setLabId(DEFAULT_LAB_ID);
   });
 });
 

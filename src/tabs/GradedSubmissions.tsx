@@ -94,6 +94,7 @@ interface GradeFormProps {
 /** Grade a student's files now, with the instructor's API key. */
 function GradeForm({ onGraded, onClose }: GradeFormProps) {
   const { apiKey } = useLlmSettings();
+  const { lab } = useLab();
   const [studentId, setStudentId] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
@@ -119,7 +120,7 @@ function GradeForm({ onGraded, onClose }: GradeFormProps) {
 
   return (
     <div className="regrade-form" style={{ marginBottom: 16 }}>
-      <div className="preview-label">Grade a submission — {getAssignmentId()}</div>
+      <div className="preview-label">Grade a submission — {lab?.title || getAssignmentId()}</div>
       <p className="regrade-help">
         Grades one student's files against this assignment's rubric. Plain text only (code, reports, notes);
         PDFs and Word files are not accepted. Grading takes a few seconds to a minute.
@@ -234,6 +235,8 @@ function ReviewForm({ submissionId, maxScore, initialScore, initialNotes, onRevi
 
 export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent: (name: string) => void }) {
   const { lab } = useLab();
+  // The lab's title where the page names it; the ID stays in file names.
+  const labName = lab?.title || getAssignmentId();
   const [sortKey, setSortKey] = useState<SortKey>('lastName');
   const [descending, setDescending] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -361,7 +364,7 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
         {loading && 'loading results…'}
         {!loading && !assessmentConfigured && 'demo mode: the assessment agent is not configured, so these are sample students.'}
         {!loading && assessmentConfigured && loadError && `${loadError} No results can be shown until it is reachable.`}
-        {!loading && assessmentConfigured && !loadError && `connected · ${getAssignmentId()}`}
+        {!loading && assessmentConfigured && !loadError && `connected · ${labName}`}
       </div>
 
       <div className="submissions-toolbar">
@@ -393,7 +396,7 @@ export default function GradedSubmissions({ onSelectStudent }: { onSelectStudent
           </thead>
           <tbody>
             {!loading && !loadError && rows.length === 0 && (
-              <tr><td colSpan={5} className="submissions-empty">No graded submissions yet for {getAssignmentId()}.</td></tr>
+              <tr><td colSpan={5} className="submissions-empty">No graded submissions yet for {labName}.</td></tr>
             )}
             {rows.map(row => {
               const isOpen = expanded === row.id;
