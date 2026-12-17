@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Modal from './Modal';
-import { createCourse, getMe, isConfigured } from '../api/curriculum';
+import { canUseDashboard, createCourse, getMe, isConfigured } from '../api/curriculum';
 import type { CourseSummary } from '../api/curriculum';
 import { setCourse } from '../state/course';
 import { useCourse } from '../state/useCourse';
@@ -16,6 +16,7 @@ const NEW_COURSE = '__new__';
 export default function CoursePicker() {
   const current = useCourse();
   const [courses, setCourses] = useState<CourseSummary[] | null>(null);
+  const [notInstructor, setNotInstructor] = useState(false);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,6 +28,12 @@ export default function CoursePicker() {
     getMe()
       .then(me => {
         if (cancelled) return;
+        if (!canUseDashboard(me)) {
+          // Signed in, but not an instructor: every other request would be refused, so say so once here.
+          setNotInstructor(true);
+          setCourses([]);
+          return;
+        }
         setCourses(me.courses);
         if (me.courses.length === 0) return;
         if (!me.courses.some(c => c.id === current.id)) {
@@ -43,6 +50,15 @@ export default function CoursePicker() {
   }, []);
 
   if (courses === null) return null;
+
+  if (notInstructor) {
+    return (
+      <div className="notice notice-error">
+        Your account does not have instructor access, so labs and grades are not available. Ask an administrator
+        to give your account instructor access, then sign in again.
+      </div>
+    );
+  }
 
   async function create() {
     const trimmed = name.trim();

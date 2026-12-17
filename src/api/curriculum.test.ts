@@ -119,6 +119,15 @@ describe('courses', () => {
     expect(JSON.parse(String(init.body))).toEqual({ name: 'CSC 580' });
   });
 
+  it('treats a missing role as an instructor and a student as locked out', async () => {
+    const { canUseDashboard } = await import('./curriculum');
+    const user = { id: 'u', email: 'a@calpoly.edu', name: 'A' };
+    expect(canUseDashboard({ user, courses: [] })).toBe(true);
+    expect(canUseDashboard({ user: { ...user, role: 'instructor' }, courses: [] })).toBe(true);
+    expect(canUseDashboard({ user: { ...user, role: 'admin' }, courses: [] })).toBe(true);
+    expect(canUseDashboard({ user: { ...user, role: 'student' }, courses: [] })).toBe(false);
+  });
+
   it('downloads a PDF through a request that can carry the sign-in token', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response('%PDF', { status: 200 }));
     const click = vi.fn();
