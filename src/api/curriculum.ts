@@ -207,11 +207,16 @@ export interface CourseSummary {
 }
 
 export interface Me {
-  user: { id: string; email: string; name: string };
+  /** `role` is missing on a Curriculum Designer that predates roles: treat that as an instructor. */
+  user: { id: string; email: string; name: string; role?: 'admin' | 'instructor' | 'student' };
   courses: CourseSummary[];
 }
 
 /** The signed-in instructor and the courses they own. Fails on an agent that predates courses. */
+export function canUseDashboard(me: Me): boolean {
+  return me.user.role !== 'student';
+}
+
 export function getMe(): Promise<Me> {
   return request<Me>('/me');
 }
