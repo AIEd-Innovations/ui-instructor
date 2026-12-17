@@ -23,7 +23,8 @@ export interface LabState {
   /** Generate or regenerate one step; `feedback` is the instructor's change request. */
   generateStep: (step: Step, feedback?: string) => Promise<void>;
   approveStep: (step: Step, notes?: string) => Promise<void>;
-  uploadMaterial: (files: File[]) => Promise<string>;
+  uploadMaterial: (files: File[], shareWithStudents?: boolean) => Promise<string>;
+  setFileSharing: (fileId: string, share: boolean) => Promise<void>;
   uploadInstructions: (text: string) => Promise<string>;
   deleteFile: (fileId: string) => Promise<void>;
 }

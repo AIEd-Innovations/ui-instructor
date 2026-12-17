@@ -102,6 +102,8 @@ export interface LabFileSummary {
   uploaded_by: string | null;
   uploaded_at: string;
   char_count: number;
+  /** Lecture material: a student who opens the lab with its key can read this file's text. */
+  share_with_students?: boolean;
 }
 
 export interface LabFileList {
@@ -366,9 +368,12 @@ export interface UploadAck {
 export function uploadMaterial(
   files: File[],
   labId: string = getLabId(),
+  shareWithStudents = false,
 ): Promise<UploadAck> {
   const form = new FormData();
   for (const file of files) form.append('files', file);
+  // Only sent when set, so an older Curriculum Designer sees the request it always has.
+  if (shareWithStudents) form.append('share_with_students', 'true');
   return request<UploadAck>(`/curriculum/${labId}/upload-material`, {
     method: 'POST',
     body: form, // no Content-Type: the browser sets the multipart boundary
@@ -383,6 +388,15 @@ export function uploadInstructions(
     `/curriculum/${labId}/upload-instructions`,
     json({ instructions }),
   );
+}
+
+/** Share an uploaded file with the lab's students as lecture material, or stop sharing it. */
+export function setFileSharing(fileId: string, share: boolean, labId: string = getLabId()): Promise<LabFileSummary> {
+  return request<LabFileSummary>(`/curriculum/${labId}/files/${fileId}/sharing`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ share_with_students: share }),
+  });
 }
 
 export interface DeleteFileAck {

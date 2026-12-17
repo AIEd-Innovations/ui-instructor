@@ -1816,3 +1816,21 @@ h1, h2, p {
   border-radius: 8px;
   background: var(--bg-white);
 }
+
+/* Lecture material: the option in the upload window, and the toggle under each uploaded file. */
+.share-option {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.file-share {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
