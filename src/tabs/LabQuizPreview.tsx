@@ -53,12 +53,13 @@ export default function LabQuizPreview() {
     setActionError(null);
     setImported(null);
     try {
-      const model = hasLlmKey() ? LLM_MODELS.find(m => m.id === getLlmSettings().modelId) : undefined;
+      const chosen = hasLlmKey() ? getLlmSettings().modelId : undefined;
+      const model = chosen ? LLM_MODELS.find(m => m.id === chosen)?.name ?? chosen : undefined;
       const ack = await importLabAsAssignment(getLabId());
       setImported(
         `Sent to the Assessment Agent as ${ack.imported.join(' and ')}` +
           `${ack.material ? ', with the uploaded material' : ''}. ` +
-          (model ? `It will be graded with ${model.name}. ` : '') +
+          (model ? `It will be graded with ${model}. ` : '') +
           'Grade its submissions in the Student Submissions tab.',
       );
     } catch (err) {

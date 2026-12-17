@@ -27,8 +27,10 @@ export const PRICING_PAGES: Record<Vendor, string> = {
   gemini: 'https://ai.google.dev/gemini-api/docs/pricing',
 };
 
-// Mirrors SUPPORTED_MODELS in both agents (curriculum-designer services/llm_models.py and
-// assessment_agent llm/models.py), which keep the same list. Keep the three in step.
+// Suggestions for the model-name field, with a short description and price. They mirror
+// SUPPORTED_MODELS in both agents (curriculum-designer services/llm_models.py and
+// assessment_agent llm/models.py). The list is only a convenience: an instructor can type any
+// model name their vendor offers, and the agents accept it together with the vendor.
 export const LLM_MODELS: readonly LlmModel[] = [
   { id: 'claude-opus-5-5', vendor: 'anthropic', name: 'Claude Opus 5.5',
     about: "For long-running agentic coding and knowledge work.",
@@ -64,22 +66,32 @@ export const DEFAULT_MODEL_ID = 'claude-sonnet-5-5';
 
 export interface LlmSettings {
   apiKey: string;
+  /** The model name, either one from the suggestions or one the instructor typed. */
   modelId: string;
+  vendor: Vendor;
 }
 
 const MODEL_STORAGE_KEY = 'llm-model';
+const VENDOR_STORAGE_KEY = 'llm-vendor';
+const VENDORS: readonly Vendor[] = ['anthropic', 'openai', 'gemini'];
 
-function readStoredModel(): string {
+/** Model names are sent in a header and used in a vendor's API address, so keep them plain. */
+export const MODEL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/;
+
+function readStoredModel(): { modelId: string; vendor: Vendor } {
   try {
     const stored = sessionStorage.getItem(MODEL_STORAGE_KEY);
-    if (stored && LLM_MODELS.some(m => m.id === stored)) return stored;
+    const storedVendor = sessionStorage.getItem(VENDOR_STORAGE_KEY);
+    if (stored && MODEL_NAME_PATTERN.test(stored) && VENDORS.includes(storedVendor as Vendor)) {
+      return { modelId: stored, vendor: storedVendor as Vendor };
+    }
   } catch {
     /* storage unavailable: use the default */
   }
-  return DEFAULT_MODEL_ID;
+  return { modelId: DEFAULT_MODEL_ID, vendor: vendorOf(DEFAULT_MODEL_ID) ?? 'anthropic' };
 }
 
-let settings: LlmSettings = { apiKey: '', modelId: readStoredModel() };
+let settings: LlmSettings = { apiKey: '', ...readStoredModel() };
 const listeners = new Set<() => void>();
 
 export function getLlmSettings(): LlmSettings {
@@ -92,12 +104,16 @@ export function subscribeLlmSettings(listener: () => void): () => void {
 }
 
 export function setLlmSettings(next: Partial<LlmSettings>): void {
+  const modelId = (next.modelId ?? settings.modelId).trim();
   settings = {
     apiKey: (next.apiKey ?? settings.apiKey).trim(),
-    modelId: next.modelId ?? settings.modelId,
+    modelId,
+    // A model from the suggestions knows its own vendor; a typed one needs the vendor picked.
+    vendor: next.vendor ?? vendorOf(modelId) ?? settings.vendor,
   };
   try {
     sessionStorage.setItem(MODEL_STORAGE_KEY, settings.modelId);
+    sessionStorage.setItem(VENDOR_STORAGE_KEY, settings.vendor);
   } catch {
     /* the model choice just won't be remembered */
   }
@@ -117,7 +133,7 @@ export function vendorOf(modelId: string): Vendor | undefined {
 /** Headers for the Curriculum Designer: it needs the key and the model together. */
 export function curriculumLlmHeaders(): Record<string, string> {
   if (!settings.apiKey) return {};
-  return { 'X-LLM-API-Key': settings.apiKey, 'X-LLM-Model': settings.modelId };
+  return { 'X-LLM-API-Key': settings.apiKey, 'X-LLM-Model': settings.modelId, 'X-LLM-Vendor': settings.vendor };
 }
 
 /**
@@ -134,7 +150,7 @@ export function assessmentLlmHeaders(): Record<string, string> {
  * model, so the assignment keeps the one it has.
  */
 export function assessmentModelHeaders(): Record<string, string> {
-  return settings.apiKey ? { 'X-LLM-Model': settings.modelId } : {};
+  return settings.apiKey ? { 'X-LLM-Model': settings.modelId, 'X-LLM-Vendor': settings.vendor } : {};
 }
 
 export const VENDOR_NAMES: Record<Vendor, string> = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Google' };
@@ -148,21 +164,32 @@ export function vendorOfKey(apiKey: string): Vendor | undefined {
   return undefined;
 }
 
+/** Why this model name cannot be used, or null. */
+export function modelNameProblem(modelId: string, vendor: Vendor): string | null {
+  const name = modelId.trim();
+  if (!name) return 'Enter a model name.';
+  if (!MODEL_NAME_PATTERN.test(name)) {
+    return 'A model name uses letters, numbers and . _ : / - only, up to 80 characters.';
+  }
+  const known = vendorOf(name);
+  if (known && known !== vendor) {
+    return `${name} is a ${VENDOR_NAMES[known]} model. Pick ${VENDOR_NAMES[known]} as the vendor, or type another model name.`;
+  }
+  return null;
+}
+
 /**
- * Why this model and key cannot be saved together, or null. Stops one vendor's key from
+ * Why this vendor and key cannot be saved together, or null. Stops one vendor's key from
  * being sent to another: a pasted key of the wrong vendor, or a saved key left in place
- * after switching to another vendor's model.
+ * after switching to another vendor.
  */
-export function keyProblem(modelId: string, typedKey: string): string | null {
-  const vendor = vendorOf(modelId);
-  if (!vendor) return null;
+export function keyProblem(vendor: Vendor, typedKey: string): string | null {
   const typed = vendorOfKey(typedKey);
   if (typed && typed !== vendor) {
-    return `That looks like a key for ${VENDOR_NAMES[typed]}. Paste a key for ${VENDOR_NAMES[vendor]}, or pick another model.`;
+    return `That looks like a key for ${VENDOR_NAMES[typed]}. Paste a key for ${VENDOR_NAMES[vendor]}, or pick another vendor.`;
   }
-  const savedVendor = vendorOf(settings.modelId);
-  if (!typedKey.trim() && settings.apiKey && savedVendor && savedVendor !== vendor) {
-    return `The saved key was entered for ${VENDOR_NAMES[savedVendor]}. Paste a key for ${VENDOR_NAMES[vendor]} to switch.`;
+  if (!typedKey.trim() && settings.apiKey && settings.vendor !== vendor) {
+    return `The saved key was entered for ${VENDOR_NAMES[settings.vendor]}. Paste a key for ${VENDOR_NAMES[vendor]} to switch.`;
   }
   return null;
 }
