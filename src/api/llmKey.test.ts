@@ -7,6 +7,7 @@ import {
   getLlmSettings,
   hasLlmKey,
   keyProblem,
+  modelNameProblem,
   setLlmSettings,
   vendorOf,
   vendorOfKey,
@@ -47,9 +48,10 @@ describe('LLM key settings', () => {
 
   it('sends the key and model to both agents, and only the model when importing', () => {
     setLlmSettings({ apiKey: '  sk-test  ', modelId: 'gpt-6-luna' });
-    expect(curriculumLlmHeaders()).toEqual({ 'X-LLM-API-Key': 'sk-test', 'X-LLM-Model': 'gpt-6-luna' });
-    expect(assessmentLlmHeaders()).toEqual({ 'X-LLM-API-Key': 'sk-test', 'X-LLM-Model': 'gpt-6-luna' });
-    expect(assessmentModelHeaders()).toEqual({ 'X-LLM-Model': 'gpt-6-luna' });
+    const sent = { 'X-LLM-API-Key': 'sk-test', 'X-LLM-Model': 'gpt-6-luna', 'X-LLM-Vendor': 'openai' };
+    expect(curriculumLlmHeaders()).toEqual(sent);
+    expect(assessmentLlmHeaders()).toEqual(sent);
+    expect(assessmentModelHeaders()).toEqual({ 'X-LLM-Model': 'gpt-6-luna', 'X-LLM-Vendor': 'openai' });
   });
 
   it('reads the vendor from a key prefix', () => {
@@ -59,16 +61,43 @@ describe('LLM key settings', () => {
     expect(vendorOfKey('something-else')).toBeUndefined();
   });
 
-  it('will not save one vendor\'s key with another vendor\'s model', () => {
-    expect(keyProblem('claude-sonnet-5-5', 'sk-proj-x')).toContain('key for OpenAI');
-    expect(keyProblem('gpt-6.1-sol', 'sk-proj-x')).toBeNull();
-    expect(keyProblem('gemini-3.8-flash', 'unfamiliar')).toBeNull();
-    expect(keyProblem('gemini-3.8-flash', '')).toBeNull();
+  it('sends a typed model name with the vendor that was picked', () => {
+    setLlmSettings({ apiKey: 'sk-test', modelId: ' gpt-7-new ', vendor: 'openai' });
+    expect(getLlmSettings()).toMatchObject({ modelId: 'gpt-7-new', vendor: 'openai' });
+    expect(curriculumLlmHeaders()['X-LLM-Vendor']).toBe('openai');
+    expect(curriculumLlmHeaders()['X-LLM-Model']).toBe('gpt-7-new');
+  });
+
+  it('takes the vendor from a suggested model when none is given', () => {
+    setLlmSettings({ modelId: 'gemini-3.8-flash' });
+    expect(getLlmSettings().vendor).toBe('gemini');
+  });
+
+  it('remembers a typed model and its vendor for the session', () => {
+    setLlmSettings({ modelId: 'gpt-7-new', vendor: 'openai' });
+    expect(session.data.get('llm-model')).toBe('gpt-7-new');
+    expect(session.data.get('llm-vendor')).toBe('openai');
+  });
+
+  it('rejects model names that are empty, odd or from another vendor', () => {
+    expect(modelNameProblem('', 'openai')).toContain('Enter a model name');
+    expect(modelNameProblem('bad name!', 'openai')).toContain('letters, numbers');
+    expect(modelNameProblem('x'.repeat(81), 'openai')).toContain('80 characters');
+    expect(modelNameProblem('claude-sonnet-5-5', 'openai')).toContain('Anthropic model');
+    expect(modelNameProblem('gpt-7-new', 'openai')).toBeNull();
+    expect(modelNameProblem('models/gemini-9-pro:latest', 'gemini')).toBeNull();
+  });
+
+  it('will not save one vendor\'s key with another vendor', () => {
+    expect(keyProblem('anthropic', 'sk-proj-x')).toContain('key for OpenAI');
+    expect(keyProblem('openai', 'sk-proj-x')).toBeNull();
+    expect(keyProblem('gemini', 'unfamiliar')).toBeNull();
+    expect(keyProblem('gemini', '')).toBeNull();
 
     setLlmSettings({ apiKey: 'sk-proj-x', modelId: 'gpt-6.1-sol' });
-    expect(keyProblem('gpt-6-luna', '')).toBeNull();
-    expect(keyProblem('claude-sonnet-5-5', '')).toContain('saved key was entered for OpenAI');
-    expect(keyProblem('claude-sonnet-5-5', 'sk-ant-x')).toBeNull();
+    expect(keyProblem('openai', '')).toBeNull();
+    expect(keyProblem('anthropic', '')).toContain('saved key was entered for OpenAI');
+    expect(keyProblem('anthropic', 'sk-ant-x')).toBeNull();
   });
 
   it('forgets the key when cleared but keeps the model', () => {

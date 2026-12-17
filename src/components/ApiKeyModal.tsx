@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Modal from './Modal';
-import { LLM_MODELS, PRICES_CHECKED, PRICING_PAGES, VENDOR_NAMES, clearLlmKey, keyProblem, setLlmSettings, vendorOf } from '../api/llmKey';
+import { LLM_MODELS, PRICES_CHECKED, PRICING_PAGES, VENDOR_NAMES, clearLlmKey, keyProblem, modelNameProblem, setLlmSettings } from '../api/llmKey';
+import type { Vendor } from '../api/llmKey';
 import { useLlmSettings } from '../state/useLlmSettings';
 
 interface Props {
@@ -10,14 +11,23 @@ interface Props {
 export default function ApiKeyModal({ onClose }: Props) {
   const saved = useLlmSettings();
   const [key, setKey] = useState('');
+  const [vendor, setVendor] = useState<Vendor>(saved.vendor);
   const [modelId, setModelId] = useState(saved.modelId);
-  const vendor = vendorOf(modelId);
-  const model = LLM_MODELS.find(m => m.id === modelId);
-  const problem = keyProblem(modelId, key);
+  const name = modelId.trim();
+  const model = LLM_MODELS.find(m => m.id === name && m.vendor === vendor);
+  const problem = modelNameProblem(name, vendor) ?? keyProblem(vendor, key);
+
+  function pickVendor(next: Vendor) {
+    setVendor(next);
+    // A suggested model belongs to one vendor, so switching vendors offers that vendor's first one.
+    if (!LLM_MODELS.some(m => m.id === name && m.vendor === next)) {
+      setModelId(LLM_MODELS.find(m => m.vendor === next)?.id ?? '');
+    }
+  }
 
   function save() {
     // An empty field keeps the key that is already set; use "Remove key" to clear it.
-    setLlmSettings({ modelId, ...(key.trim() ? { apiKey: key } : {}) });
+    setLlmSettings({ modelId: name, vendor, ...(key.trim() ? { apiKey: key } : {}) });
     onClose();
   }
 
@@ -29,12 +39,36 @@ export default function ApiKeyModal({ onClose }: Props) {
       </p>
 
       <div className="llm-field">
-        <label htmlFor="llm-model">Model</label>
-        <select id="llm-model" value={modelId} onChange={e => setModelId(e.target.value)}>
-          {LLM_MODELS.map(m => (
-            <option key={m.id} value={m.id}>{m.name} ({VENDOR_NAMES[m.vendor]}) · {m.price.split(' (')[0].split(' until')[0]}</option>
+        <label htmlFor="llm-vendor">Vendor</label>
+        <select id="llm-vendor" value={vendor} onChange={e => pickVendor(e.target.value as Vendor)}>
+          {(Object.keys(VENDOR_NAMES) as Vendor[]).map(v => (
+            <option key={v} value={v}>{VENDOR_NAMES[v]}</option>
           ))}
         </select>
+      </div>
+
+      <div className="llm-field">
+        <label htmlFor="llm-model">Model name</label>
+        <input
+          id="llm-model"
+          list="llm-model-suggestions"
+          autoComplete="off"
+          spellCheck={false}
+          value={modelId}
+          onChange={e => setModelId(e.target.value)}
+          placeholder="Pick a suggestion or type a model name"
+        />
+        <datalist id="llm-model-suggestions">
+          {LLM_MODELS.filter(m => m.vendor === vendor).map(m => (
+            <option key={m.id} value={m.id}>{m.name} · {m.price.split(' (')[0].split(' until')[0]}</option>
+          ))}
+        </datalist>
+        {!model && name && !problem && (
+          <small>
+            Not in our suggestions, so no price is shown. It is sent to {VENDOR_NAMES[vendor]} as typed, and
+            {' '}{VENDOR_NAMES[vendor]} reports an error if it does not know the name.
+          </small>
+        )}
         {model && (
           <small>
             <strong>{model.about}</strong><br />
