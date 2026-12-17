@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import Modal from './Modal';
 import type { GenerateParams } from '../api/curriculum';
+import { useLlmSettings } from '../state/useLlmSettings';
 
 interface Props {
   initialTitle?: string;
@@ -22,6 +23,7 @@ export default function GenerateLabModal({
   onGenerate,
   onClose,
 }: Props) {
+  const { apiKey } = useLlmSettings();
   const [title, setTitle] = useState(initialTitle);
   const [objectives, setObjectives] = useState(initialObjectives.join('\n'));
   const [difficulty, setDifficulty] = useState('intermediate');
@@ -35,7 +37,7 @@ export default function GenerateLabModal({
     .map(line => line.trim())
     .filter(Boolean);
 
-  const canSubmit = title.trim() !== '' && objectiveList.length > 0 && !working;
+  const canSubmit = apiKey !== '' && title.trim() !== '' && objectiveList.length > 0 && !working;
 
   async function submit() {
     if (!canSubmit) return;
@@ -63,6 +65,13 @@ export default function GenerateLabModal({
         two together, then the quiz is written from the approved spec. Any material you
         uploaded is used as context.
       </p>
+
+      {apiKey === '' && (
+        <div className="notice notice-error">
+          Add your API key first (the key button in the top right of the sidebar), then come back here. It is kept
+          in this browser tab only.
+        </div>
+      )}
 
       {replacesExisting && (
         <div className="notice notice-error">

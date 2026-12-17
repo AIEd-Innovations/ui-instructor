@@ -25,6 +25,7 @@ import CoursePicker from './components/CoursePicker';
 import LabPicker from './components/LabPicker';
 import { useLabId } from './state/useLabId';
 import { useCourse } from './state/useCourse';
+import { useAutoSendToAssessment } from './state/useAutoSendToAssessment';
 
 type Tab = 'tasks' | 'quiz' | 'activity' | 'grades' | 'stats' | 'agents';
 
@@ -78,7 +79,7 @@ function MaterialFiles() {
 }
 
 function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => void }) {
-  const { lab, needsCourse } = useLab();
+  const { lab, needsCourse, loading } = useLab();
   const course = useCourse();
   const [activeTab, setActiveTab] = useState<Tab>('tasks');
   const [showUploadMaterial, setShowUploadMaterial] = useState(false);
@@ -91,6 +92,7 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
   const { apiKey } = useLlmSettings();
   const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const sendNote = useAutoSendToAssessment(lab);
 
   function renderContent() {
     switch (activeTab) {
@@ -115,7 +117,9 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
           <div className="header-left">
             <h1>AI Ed Innovations</h1>
             <p>
-              {lab
+              {loading
+                ? 'Loading your course…'
+                : lab
                 ? `${course.name ?? lab.course_id.toUpperCase()} — ${lab.title}`
                 : needsCourse
                   ? 'No course yet — add one in the sidebar when you are ready'
@@ -127,6 +131,8 @@ function Dashboard({ user, onSignOut }: { user: SignedInUser; onSignOut: () => v
           {/* Placeholder, not hooked up to anything
           <div className="status-pill">● Lab in session</div> */}
         </header>
+
+        {sendNote && <div className="notice">{sendNote}</div>}
 
         {!isConfigured() && (
           <div className="notice config-banner">
