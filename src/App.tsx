@@ -39,7 +39,7 @@ const tabs: { id: Tab; label: string }[] = [
 
 /** Uploaded PDFs for this lab, straight from the agent. */
 function MaterialFiles() {
-  const { files, busy, deleteFile } = useLab();
+  const { files, busy, deleteFile, setFileSharing } = useLab();
   const [removing, setRemoving] = useState<string | null>(null);
 
   if (files.length === 0) {
@@ -63,6 +63,15 @@ function MaterialFiles() {
           <div className="file-meta">
             {formatWhen(file.uploaded_at)} · {formatSize(file.size_bytes)}
           </div>
+          <label className="file-share" title="Students who open this lab with its key can read a shared file">
+            <input
+              type="checkbox"
+              checked={file.share_with_students === true}
+              disabled={busy}
+              onChange={e => void setFileSharing(file.file_id, e.target.checked)}
+            />
+            Shared with students
+          </label>
           <button
             className="file-remove"
             onClick={() => void remove(file.file_id)}

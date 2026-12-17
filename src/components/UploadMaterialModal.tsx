@@ -18,6 +18,7 @@ export default function UploadMaterialModal({ onClose }: Props) {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [share, setShare] = useState(false);
   const { uploadMaterial } = useLab();
 
   function addFiles(incoming: FileList | null) {
@@ -44,7 +45,7 @@ export default function UploadMaterialModal({ onClose }: Props) {
     setUploading(true);
     setError(null);
     try {
-      await uploadMaterial(files);
+      await uploadMaterial(files, share);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -110,6 +111,14 @@ export default function UploadMaterialModal({ onClose }: Props) {
           ))}
         </ul>
       )}
+
+      <label className="share-option">
+        <input type="checkbox" checked={share} onChange={e => setShare(e.target.checked)} disabled={uploading} />
+        <span>
+          Share with students as lecture material. Students who open this lab with its key can read the text
+          and search it. Leave this off for a reference solution or private notes. You can change it later.
+        </span>
+      </label>
 
       {error && <div className="notice notice-error">{error}</div>}
 

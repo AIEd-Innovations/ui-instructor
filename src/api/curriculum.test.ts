@@ -119,6 +119,22 @@ describe('courses', () => {
     expect(JSON.parse(String(init.body))).toEqual({ name: 'CSC 580' });
   });
 
+  it('uploads material privately unless it is shared with students, and can change that later', async () => {
+    const { uploadMaterial, setFileSharing } = await import('./curriculum');
+    const pdf = new File(['x'], 'notes.pdf', { type: 'application/pdf' });
+    await uploadMaterial([pdf]);
+    let init = vi.mocked(fetch).mock.calls.at(-1)?.[1] as RequestInit;
+    expect((init.body as FormData).has('share_with_students')).toBe(false);
+    await uploadMaterial([pdf], undefined, true);
+    init = vi.mocked(fetch).mock.calls.at(-1)?.[1] as RequestInit;
+    expect((init.body as FormData).get('share_with_students')).toBe('true');
+    await setFileSharing('f1', true);
+    expect(lastUrl()).toBe('http://curriculum.test/curriculum/lab4/files/f1/sharing?course_id=csc580');
+    init = vi.mocked(fetch).mock.calls.at(-1)?.[1] as RequestInit;
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(String(init.body))).toEqual({ share_with_students: true });
+  });
+
   it('downloads a PDF through a request that can carry the sign-in token', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response('%PDF', { status: 200 }));
     const click = vi.fn();

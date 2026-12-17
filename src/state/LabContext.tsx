@@ -104,10 +104,10 @@ export function LabProvider({ children }: { children: ReactNode }) {
       generateStep: (step, feedback) => run(() => api.generateStep(step, feedback)),
       approveStep: (step, notes = '') => run(() => api.approveStep(step, notes)),
 
-      uploadMaterial: async uploads => {
+      uploadMaterial: async (uploads, shareWithStudents = false) => {
         setBusy(true);
         try {
-          const ack = await api.uploadMaterial(uploads);
+          const ack = await api.uploadMaterial(uploads, undefined, shareWithStudents);
           await loadFiles();
           await resyncLab();
           return ack.message;
@@ -122,6 +122,16 @@ export function LabProvider({ children }: { children: ReactNode }) {
           const ack = await api.uploadInstructions(text);
           await resyncLab();
           return ack.message;
+        } finally {
+          setBusy(false);
+        }
+      },
+
+      setFileSharing: async (fileId, share) => {
+        setBusy(true);
+        try {
+          await api.setFileSharing(fileId, share);
+          await loadFiles();
         } finally {
           setBusy(false);
         }
