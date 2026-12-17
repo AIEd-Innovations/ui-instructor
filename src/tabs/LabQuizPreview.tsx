@@ -119,9 +119,9 @@ export default function LabQuizPreview() {
 
       {lab.approval_status === 'approved' && assessmentConfigured && (
         <Notice kind="info">
-          The lab is fully approved. Send it to the Assessment Agent so it can grade submissions against this rubric.{' '}
+          The lab is fully approved and is sent to the Assessment Agent automatically. If that failed, or you changed the model, send it again here.{' '}
           <button className="btn-outline" disabled={importing} onClick={() => void sendToAssessment()}>
-            {importing ? 'Sending…' : 'Send to Assessment Agent'}
+            {importing ? 'Sending…' : 'Send again'}
           </button>
         </Notice>
       )}

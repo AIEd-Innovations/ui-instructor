@@ -48,9 +48,10 @@ export const LLM_MODELS: readonly LlmModel[] = [
   { id: 'gpt-6-luna', vendor: 'openai', name: 'GPT-6 Luna',
     about: "OpenAI's most efficient model, for focused, high-volume tasks.",
     price: '$0.10 / $0.50' },
-  { id: 'gemini-4-argon', vendor: 'gemini', name: 'Gemini 4 Argon',
-    about: "Deprecated by Google: from December 15 it is replaced by Gemini 4 Carbon.",
-    price: '$4 / $20' },
+  // Removed: Google deprecated Gemini 4 Argon on December 15.
+  // { id: 'gemini-4-argon', vendor: 'gemini', name: 'Gemini 4 Argon',
+  // about: "Deprecated by Google: from December 15 it is replaced by Gemini 4 Carbon.",
+  // price: '$4 / $20' },
   { id: 'gemini-3.8-flash', vendor: 'gemini', name: 'Gemini 3.8 Flash',
     about: "Previous-generation Flash model for software and agent work.",
     price: '$0.75 / $3.75 until Dec 31, then $1.50 / $7.50' },

@@ -4,9 +4,11 @@ import { downloadExport, stepStatus } from '../api/curriculum';
 import GenerateLabModal from '../components/GenerateLabModal';
 import { ApprovalPill, CritiqueNotice, ErrorState, LoadingState, Notice, RefineBar } from '../components/labBits';
 import { useLab } from '../state/labStore';
+import { useLlmSettings } from '../state/useLlmSettings';
 
 export default function MaterialPreview() {
   const { lab, loading, error, notGenerated, needsCourse, busy, refresh, generate, approveStep, generateStep } = useLab();
+  const { apiKey } = useLlmSettings();
   const [showGenerate, setShowGenerate] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -33,6 +35,9 @@ export default function MaterialPreview() {
               ? 'Add a course in the left sidebar, and your API key, when you are ready to create a lab.'
               : 'Upload a lecture PDF on the left if you want the agent to work from it, then generate the lab spec, quiz and rubric.'}
           </p>
+          {!needsCourse && apiKey === '' && (
+            <p>Add your API key in the sidebar before generating. It stays in this browser tab only.</p>
+          )}
           <button className="btn-primary" onClick={() => setShowGenerate(true)} disabled={needsCourse}>
             Generate Lab Material
           </button>
